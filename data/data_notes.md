@@ -6,7 +6,7 @@
 This is the folder where we'll keep the data. Please make sure you document your approach. Please keep the raw data in the appropriate folder in case we might want to access it again.
 
 **Cleaned Output:**
-<br> Let's aim for EoW data (Friday) - closing. When naming cols in your outputs please make sure to name them something clear because we'll probably be dealing with a lot of vars (ex: not `vol`, but `spy_vol_1d`). Also, prefer underscores to spaces.
+<br> Let's aim for EoW data (Friday) - closing. When naming cols in your outputs please make sure to name them something clear because we'll probably be dealing with a lot of vars (ex: not `vol`, but `spy_vol_1d`). Also, prefer underscores to spaces. Upload at higherst frequency but keep in mind we'll be frontfilling and keeping fridays. **==> It's your job to ensure this process dooesn't ruin your data**.
 
 
 ## Shopping List
@@ -38,7 +38,7 @@ Remove when we have it
 
 - **SPY -> 01-2003:** Refinitiv
 
-- **Implied Correlations (3m) -> 01-2003:** Bloomberg
+- **Implied Correlations (3m) -> 01-2006:** Bloomberg
 
 - **VIX -> 01-2003:** Bloomberg
 
@@ -48,3 +48,8 @@ Remove when we have it
 - SPY stuff (backwards vol, lagged returns)
 
 - GARCH(1, 1) prediction
+
+
+## Special Features
+
+- `Placeholder`: a feature that needs to be explained.
