@@ -54,7 +54,7 @@ Remove when we have it
 
 - `Placeholder`: a feature that needs to be explained.
   
-- 'VIX–Correlation Stress Interaction' multiplies standardised VIX z-scores with standardised correl z-score. This had a 126 day rolling window
+- `VIX–Correlation Stress Interaction` multiplies standardised VIX z-scores with standardised correl z-score. This had a 126 day rolling window
   (vix_corr_interaction) and blended interaction Blend = Vix63*0.5 + Vix126*0.5 * Correl63*0.5 + Correl126*0.5.** (vix_corr_z_blend)
 
 
