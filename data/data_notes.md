@@ -1,22 +1,37 @@
 # DATA
 
+
 ## Introduction
 
-This is the folder where we'll keep the data.
+This is the folder where we'll keep the data. Please make sure you document your approach. Please keep the raw data in the appropriate folder in case we might want to access it again.
+
+**Cleaned Output:**
+<br> Let's aim for EoW data (Friday) - closing. When naming cols in your outputs please make sure to name them something clear because we'll probably be dealing with a lot of vars (ex: not `vol`, but `spy_vol_1d`). Also, prefer underscores to spaces.
+
 
 ## Shopping List
 
 Remove when we have it
 
-- Interest rates (short to long term)
+### Rates & Yield
+- Interest rates (short to long term, maybe SOFR 1y, 10y and 30y)
 - Yield curve binary
-- Momentum index
-- Binary series of important events (FOMC announcements etc)
-- Inflation: CPI & PCE
-- NFP
-- Consumer sentiment
-- Market sentiment
 - Fed Fund Futures
+- Anticipated rate cuts
+
+### Market & Momentum
+- SPY PE
+- Momentum index
+- Market sentiment
+- Maybe some 
+
+### Key Economic Events
+- Binary series of important events (FOMC announcements etc)
+- NFP
+- Inflation: CPI & PCE
+
+### Consumer & Sentiment
+- Consumer sentiment
 
 
 ## Obtained data with source
@@ -26,3 +41,10 @@ Remove when we have it
 - **Implied Correlations (3m) -> 01-2003:** Bloomberg
 
 - **VIX -> 01-2003:** Bloomberg
+
+
+## Features to build
+
+- SPY stuff (backwards vol, lagged returns)
+
+- GARCH(1, 1) prediction
