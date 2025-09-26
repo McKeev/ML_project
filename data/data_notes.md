@@ -53,3 +53,21 @@ Remove when we have it
 ## Special Features
 
 - `Placeholder`: a feature that needs to be explained.
+  
+- VIX–Correlation Stress Interaction multiplies standardised VIX z-scores with standardised correl z-score. 
+  This had a 126 day rolling window (vix_corr_interaction)
+  Logic
+  
+1. When both VIX and correlation are unusually high (positive z-scores), their product is strongly positive, flagging a regime where fear and asset co-movement coincide—a hallmark of systemic stress.
+
+2. When one is high but the other low, the product is muted or negative, indicating asymmetric stress (fear without contagion or contagion without elevated fear).
+
+3. When both are low, the product is also positive but small, reflecting low-stress environments.
+
+Interpretation
++Large positive peaks signal high joint stress—expect sharp volatility spikes in SPY soon.
++Deep negative troughs occur when one variable is high and the other is low—these can anticipate regime transitions (e.g., fear subsiding while correlations remain +elevated or vice versa).
++Values near zero imply normal conditions without synchronized fear and contagion.
+
+**If we are not sure of using this, then we can use a blended interaction. The interaction feature uses VIX and correlation standardized over both a quarterly (≈63 trading-day) window and a semiannual (≈126 trading-day) window. Blend = Vix63*0.5 + Vix126*0.5 * Correl63*0.5 + Correl126*0.5.**
+
