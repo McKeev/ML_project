@@ -13,8 +13,8 @@ Remove when we have it
 
 ## Obtained data with source
 
-- **SPY:** Refinitiv
+- **SPY -> 01-2003:** Refinitiv
 
-- **Implied Correlations (3m):** Bloomberg
+- **Implied Correlations (3m) -> 01-2003:** Bloomberg
 
-- **VIX:** Bloomberg
+- **VIX -> 01-2003:** Bloomberg
