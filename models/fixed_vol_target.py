@@ -126,7 +126,7 @@ def performance_metrics(returns: pd.Series, r: float = 0) -> dict:
     max_drawdown = drawdown.min()
 
     return {
-        'geom_return': ann_return,
+        'arthm_return': ann_return,
         'vol': ann_vol,
         'sr': sharpe_ratio,
         'max_dd': max_drawdown * 100,
@@ -134,17 +134,11 @@ def performance_metrics(returns: pd.Series, r: float = 0) -> dict:
 
 
 def backtest(
-    sdate,
-    edate,
-    predictor
+    start,
+    end,
+    predictor,
+    name
 ):
-    pass
-
-
-if __name__ == "__main__":
-
-    ROOT = Path(__file__).parent.parent
-
     # ================================
     # -------- Load Data --------
     spy = pd.read_excel(
@@ -153,13 +147,6 @@ if __name__ == "__main__":
         index_col=0
     )['Close']
     spy_returns = spy.pct_change(fill_method=None).dropna() * 100
-
-    garch = pd.read_csv(
-        ROOT / 'data' / 'cleaned' / 'spy_features.csv',
-        parse_dates=['date'],
-        index_col=0
-    )['garch_1w']
-    garch = garch.loc[garch.index.day_name() == 'Friday']
 
     rf = pd.read_excel(
         ROOT / 'data' / 'raw' / 'FRED.xlsx',
@@ -172,19 +159,19 @@ if __name__ == "__main__":
 
     # ================================
     # ------- Determine Period -------
-    start = '2020-01-01'
-    end = '2025-09-01'
     spy_returns = spy_returns.loc[start:end]
-    garch = garch.loc[start:end]
+    predictor = predictor.loc[start:end]
     rf = rf.reindex(spy_returns.index).ffill()
 
     # ================================
     # ------- Backtest -------
     vol_target = 10
-    leverage = infer_leverage(garch, target=vol_target)
+    leverage = infer_leverage(predictor, target=vol_target)
     strategy = apply_leverage(spy_returns, leverage, risk_free=rf)
+    filename = f'{name}_performance.csv'
     strategy.to_csv(
-        ROOT / 'models' / 'garch_predict.csv')
+        ROOT / 'models' / filename
+    )
 
     # ================================
     # ------ Performance Metrics ------
@@ -205,16 +192,23 @@ if __name__ == "__main__":
         (1 + spy_returns / 100).cumprod(),
         color='blue',
         alpha=0.4,
-        label='SPY',
+        label=f'SPY  ->  SR = {metrics_spy['sr']:.2f}',
         linewidth=fat
+    )
+    label = (
+        f"SPY (volatility-targeted, {vol_target}%)  "
+        f"->  SR = {metrics_strat['sr']:.2f}"
     )
     axes[0].plot(
         strategy['cum_returns'],
         color='darkblue',
-        label=f"SPY (volatility-targeted, {vol_target}%)",
+        label=label,
         linewidth=fat
     )
-    axes[0].set_title('Cumulative Returns Comparison', weight='bold')
+    axes[0].set_title(
+        f'Cumulative Returns Comparison ({name})',
+        weight='bold'
+    )
     axes[0].legend()
     axes[0].grid(True, alpha=0.3)
 
@@ -258,11 +252,38 @@ if __name__ == "__main__":
     plt.tight_layout()
 
     # Save with high quality and meaningful filename
-    filename = 'simple_vol_target.png'
+    filename = f'{name}_vol_target.png'
     plt.savefig(
         ROOT / 'visuals' / filename,
         dpi=300,             # High resolution
         bbox_inches='tight',  # Tight bounding box
         facecolor='white',    # White background
         edgecolor='none'      # No edge color
+    )
+
+
+if __name__ == "__main__":
+
+    ROOT = Path(__file__).parent.parent
+
+    """
+    garch = pd.read_csv(
+        ROOT / 'data' / 'cleaned' / 'spy_features.csv',
+        parse_dates=['date'],
+        index_col=0
+    )['garch_1w']
+    garch = garch.loc[garch.index.day_name() == 'Friday']
+    """
+
+    custom = pd.read_csv(
+        ROOT / 'models' / 'custom_predictions.csv',
+        parse_dates=['date'],
+        index_col=0
+    )['predicted_vol']
+
+    backtest(
+        start='2020-01-01',
+        end='2025-09-01',
+        predictor=custom,
+        name='CUSTOM'
     )
