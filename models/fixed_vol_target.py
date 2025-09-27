@@ -133,6 +133,14 @@ def performance_metrics(returns: pd.Series, r: float = 0) -> dict:
     }
 
 
+def backtest(
+    sdate,
+    edate,
+    predictor
+):
+    pass
+
+
 if __name__ == "__main__":
 
     ROOT = Path(__file__).parent.parent
@@ -148,7 +156,7 @@ if __name__ == "__main__":
 
     garch = pd.read_csv(
         ROOT / 'data' / 'cleaned' / 'spy_features.csv',
-        parse_dates=['Date'],
+        parse_dates=['date'],
         index_col=0
     )['garch_1w']
     garch = garch.loc[garch.index.day_name() == 'Friday']
@@ -175,6 +183,8 @@ if __name__ == "__main__":
     vol_target = 10
     leverage = infer_leverage(garch, target=vol_target)
     strategy = apply_leverage(spy_returns, leverage, risk_free=rf)
+    strategy.to_csv(
+        ROOT / 'models' / 'garch_predict.csv')
 
     # ================================
     # ------ Performance Metrics ------

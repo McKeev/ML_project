@@ -1,4 +1,4 @@
-Date,spy_lret_1w,spy_lret_1m,spy_lret_3m,spy_lret_1y,spy_lret_1w_lag1,spy_lret_1m_lag1,spy_lret_3m_lag1,spy_lret_1y_lag1,spy_lret_1w_lag2,spy_lret_1m_lag2,spy_lret_3m_lag2,spy_lret_1y_lag2,spy_lret_1w_lag3,spy_lret_1m_lag3,spy_lret_3m_lag3,spy_lret_1y_lag3,spy_vol_1w,spy_vol_1m,spy_vol_3m,spy_vol_1y,spy_vol_1w_lag1,spy_vol_1m_lag1,spy_vol_3m_lag1,spy_vol_1y_lag1,garch_1d,garch_1w,lchg_volume_spy
+date,spy_lret_1w,spy_lret_1m,spy_lret_3m,spy_lret_1y,spy_lret_1w_lag1,spy_lret_1m_lag1,spy_lret_3m_lag1,spy_lret_1y_lag1,spy_lret_1w_lag2,spy_lret_1m_lag2,spy_lret_3m_lag2,spy_lret_1y_lag2,spy_lret_1w_lag3,spy_lret_1m_lag3,spy_lret_3m_lag3,spy_lret_1y_lag3,spy_vol_1w,spy_vol_1m,spy_vol_3m,spy_vol_1y,spy_vol_1w_lag1,spy_vol_1m_lag1,spy_vol_3m_lag1,spy_vol_1y_lag1,garch_1d,garch_1w,lchg_volume_spy
 2003-01-02,,,,,,,,,,,,,,,,,,,,,,,,,,,
 2003-01-03,,,,,,,,,,,,,,,,,,,,,,,,,0.0,,
 2003-01-06,,,,,,,,,,,,,,,,,,,,,,,,,11.4305735567999,,
