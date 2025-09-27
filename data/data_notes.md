@@ -14,7 +14,6 @@ This is the folder where we'll keep the data. Please make sure you document your
 Remove when we have it
 
 ### Rates & Yield
-- Interest rates (short to long term, maybe SOFR 1y, 10y and 30y)
 - Yield curve binary
 - Fed Fund Futures
 - Anticipated rate cuts
@@ -41,6 +40,8 @@ Remove when we have it
 - **Implied Correlations (3m) -> 01-2006:** Bloomberg
 
 - **VIX -> 01-2003:** Bloomberg
+
+- **Overnight Rates -> 01-2000:** FRED
 
 
 ## Features to build
