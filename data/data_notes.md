@@ -51,11 +51,13 @@ Remove when we have it
 
 
 ## Special Features
-
-- `Placeholder`: a feature that needs to be explained.
   
 - `VIX–Correlation Stress Interaction` multiplies standardised VIX z-scores with standardised correl z-score. This had a 126 day rolling window
   (vix_corr_interaction) and blended interaction Blend = Vix63*0.5 + Vix126*0.5 * Correl63*0.5 + Correl126*0.5.** (vix_corr_z_blend)
+
+- `garch_interval`: conditional volaitility expected for next period. Interval indicates the interval of the returns used to fit. Fit on an expanding window => only uses information from past to observation
+
+- `lchg_volume_spy`: log-change of the volume in the SPY (weekly).
 
 
   
