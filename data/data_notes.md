@@ -46,9 +46,7 @@ Remove when we have it
 
 ## Features to build
 
-- SPY stuff (backwards vol, lagged returns)
-
-- GARCH(1, 1) prediction
+- Taylor Rule Series
 
 
 ## Special Features
