@@ -4,6 +4,7 @@ Testing out a simple volatility targetting system.
 
 # First-Party Imports
 from pathlib import Path
+import datetime as dt
 
 # Third-Party Imports
 import pandas as pd
@@ -33,7 +34,11 @@ def infer_leverage(
     # Calculate the leverage
     leverage = (target / prediction).clip(lower=0)
 
-    return leverage
+    # We use data up to t to make prediction, so leverage is applied t+1
+    leverage = leverage.resample('D').mean()
+    leverage = leverage.shift(3)  # Shift by 3 days bc WE
+    leverage = leverage.ffill()
+    return leverage.dropna()
 
 
 def apply_leverage(
@@ -137,7 +142,8 @@ def backtest(
     start,
     end,
     predictor,
-    name
+    name,
+    vol_target=10,
 ):
     # ================================
     # -------- Load Data --------
@@ -157,16 +163,23 @@ def backtest(
     rf = ((1 + rf/100) ** (1/252) - 1) * 100  # Daily risk-free rate
     rf = rf.sort_index()
 
+    start = dt.datetime.strptime(start, '%Y-%m-%d')
+    end = dt.datetime.strptime(end, '%Y-%m-%d')
+
     # ================================
-    # ------- Determine Period -------
+    # ------- Backtest -------
+    leverage = infer_leverage(predictor, target=vol_target)
+
+    # Time period stuff
+    if leverage.index[0] > start:
+        # If the first leverage date is after the first return date,
+        # we need to adjust the start date
+        start = leverage.index[0]
+        print(f"Adjusted start date to {start} due to leverage data.")
     spy_returns = spy_returns.loc[start:end]
     predictor = predictor.loc[start:end]
     rf = rf.reindex(spy_returns.index).ffill()
 
-    # ================================
-    # ------- Backtest -------
-    vol_target = 10
-    leverage = infer_leverage(predictor, target=vol_target)
     strategy = apply_leverage(spy_returns, leverage, risk_free=rf)
     filename = f'{name}_performance.csv'
     strategy.to_csv(
@@ -266,14 +279,12 @@ if __name__ == "__main__":
 
     ROOT = Path(__file__).parent.parent
 
-    """
     garch = pd.read_csv(
         ROOT / 'data' / 'cleaned' / 'spy_features.csv',
         parse_dates=['date'],
         index_col=0
     )['garch_1w']
     garch = garch.loc[garch.index.day_name() == 'Friday']
-    """
 
     custom = pd.read_csv(
         ROOT / 'models' / 'custom_predictions.csv',
@@ -282,8 +293,9 @@ if __name__ == "__main__":
     )['predicted_vol']
 
     backtest(
-        start='2020-01-01',
+        start='2020-01-06',
         end='2025-09-01',
         predictor=custom,
-        name='CUSTOM'
+        name='CUSTOM',
+        vol_target=10,
     )
