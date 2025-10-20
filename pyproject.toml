@@ -3,7 +3,8 @@ name = "ml-project"
 version = "0.1.0"
 description = ""
 authors = [
-    {name = "Cedric McKeever",email = "cedricmckeever@gmail.com"}
+    {name = "Cedric McKeever",email = "cedricmckeever@gmail.com"},
+    {name = "Pratardan Agarwal",email="pratardan.agarwal@gmail.com"}
 ]
 readme = "README.md"
 requires-python = "^3.12"
@@ -22,3 +23,6 @@ dependencies = [
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+package-mode = false
