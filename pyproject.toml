@@ -3,8 +3,9 @@ name = "ml-project"
 version = "0.1.0"
 description = ""
 authors = [
-    {name = "Cedric McKeever",email = "cedricmckeever@gmail.com"},
-    {name = "Pratardan Agarwal",email="pratardan.agarwal@gmail.com"}
+    {name = "Christan Masek",email = "christian.masek@u.nus.edu"},
+    {name = "Cedric McKeever",email = "cedric.mckeever@u.nus.edu"},
+    {name = "Pratardan Agarwal",email="pratardan.agarwal@u.nus.edu"}
 ]
 readme = "README.md"
 requires-python = "^3.12"
