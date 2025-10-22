@@ -43,6 +43,10 @@ Remove when we have it
 
 - **Overnight Rates -> 01-2000:** FRED
 
+- **ICE BoFA High Yield Spreads -> 01-1997:** FRED
+
+- **EMVMACROBUS (Monthly) -> 01-1985:** FRED
+
 
 ## Features to build
 
