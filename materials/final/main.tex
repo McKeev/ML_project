@@ -1,0 +1,157 @@
+\documentclass[11pt,letterpaper]{article}
+
+% Font packages
+\usepackage{lmodern}  % change to mathptmx for Times New Roman
+\usepackage[T1]{fontenc}  % Better font encoding
+
+% Packages for formatting
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}  % 1 inch margins (already set)
+\usepackage{setspace}
+\onehalfspacing  % 1.5 line spacing
+\usepackage{parskip}
+
+% Packages for graphics and figures
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+
+% Packages for tables
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{longtable}
+
+% Math packages
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+
+% Color support
+\usepackage{xcolor}
+
+% Bibliography - APA 7th edition style
+\usepackage[style=apa,backend=biber]{biblatex}
+\DeclareLanguageMapping{american}{american-apa}
+\addbibresource{references.bib}
+
+% Hyperlinks and PDF properties
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,
+    urlcolor=blue,
+    citecolor=black,
+    % PDF metadata
+    pdftitle={Machine Learning Project: Final Report},
+    pdfauthor={Pratardan Agarwal, Christian Masek, Cedric McKeever, Parinistha Narula},
+    pdfsubject={Machine Learning},
+    pdfkeywords={Machine Learning, HMM, LSTM, Volatility Targeting, Financial Time Series},
+}
+
+% Custom commands and environments
+\input{includes/commands}
+
+% Title information
+\title{\textbf{Machine Learning Project: \\Final Report}}
+\author{
+    Pratardan Agarwal (AXXXXXXX)
+    \and Christian Masek (AXXXXXXX)
+    \and Cedric McKeever (AXXXXXXX)
+    \and Parinistha Narula (AXXXXXXX)
+}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This document presents the final report for the machine learning project.
+Using LaTeX makes us looks like we know what we're doing.
+Let's try to mog the others please.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{How to use TeX}
+\label{sec:tex_intro}
+
+This section teaches you dummies how to use LaTeX for document preparation.
+
+\subsection{Basics}
+
+You can make things \textbf{bold}, \textit{italicized}, or \underline{underlined}. \\
+You can go to the line with {\textbackslash\textbackslash}.
+
+New paragraphs are created by leaving a blank line between text blocks.
+However, make sure that in the `tex' file (notice the way I quote), you go to the line every sentence (for version control).
+
+For full quotation, do ``this''.
+Go to next page with \textbackslash newpage.
+
+\subsubsection{Example sub-subsection}
+
+Any other questions, ask AI haha.
+
+\subsection{Citations}
+
+To cite a reference, simply do like this \parencite{example2020}.
+Or can also do this \textcite{example2020}.
+Or even like this \cite{example2020}.
+I recommend using \href{https://www.scribbr.com/}{Scribbr} for help with citations (export to BibLaTeX).
+
+\subsection{Lists}
+
+You can create itemized lists:
+
+\begin{itemize}
+    \item FOMC data
+    \item Parkinson volatility
+    \item SPY features and technical indicators
+\end{itemize}
+
+\newpage
+\subsection{Figures}
+
+You can create figures like this (and refer to them like this \figref{fig:example}):
+
+% \insertfigure{path}{width}{caption}{label}
+\insertfigure{example_figure.png}{Example plot caption}{fig:example}
+
+The figure file \texttt{example\_figure.png} should be located in the \texttt{figures} folder.
+
+\subsection{Tables}
+You can create tables like this (and refer to them like this \tabref{tab:example}):
+
+\begin{table}[H]
+    \centering
+    \caption{Example results table}
+    \label{tab:example}
+    \begin{tabular}{lrrr}
+        \toprule
+        Model & Accuracy & Precision & Recall \\
+        \midrule
+        HMM & 0.85 & 0.82 & 0.88 \\
+        LSTM & 0.87 & 0.84 & 0.89 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Introduction}
+\label{sec:introduction}
+
+We'll write the introduction here.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Summary of findings and future work.
+
+\newpage
+\printbibliography
+
+\end{document}

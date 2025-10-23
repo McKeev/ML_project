@@ -1,0 +1,108 @@
+# Final Report LaTeX Project
+
+This directory contains the LaTeX source files for the Machine Learning project final report.
+
+**IMPORTANT! Don't commit PDFs please, it creates needless diffs.**
+
+## Structure
+
+```
+final/
+├── main.tex              # Main LaTeX document
+├── includes/
+│   └── commands.tex      # Custom commands for figures and tables
+├── figures/              # Directory for figure files (PDF, PNG, etc.)
+├── references.bib        # Bibliography file
+├── Makefile             # Build automation
+└── README.md            # This file
+```
+
+## Requirements
+
+- LaTeX distribution (TeX Live, MacTeX, or MiKTeX)
+- `pdflatex` compiler
+- `biber` for bibliography management
+
+## Compiling the Document
+
+### Using Make (Recommended)
+
+```bash
+# Full compilation with bibliography
+make
+
+# Quick compilation (single pass, no bibliography)
+make quick
+
+# View the PDF
+make view
+
+# Clean auxiliary files
+make clean
+
+# Clean everything including PDF
+make cleanall
+```
+
+### Manual Compilation
+
+```bash
+pdflatex main.tex
+biber main
+pdflatex main.tex
+pdflatex main.tex
+```
+
+## Custom Commands
+
+The `includes/commands.tex` file provides several custom commands for working with figures and tables:
+
+### Figure Commands
+
+- `\insertfigure{path}{caption}{label}` - Insert a single figure
+- `\insertfigurepos{position}{path}{width}{caption}{label}` - Insert figure with custom positioning
+- `\sidefigures{path1}{path2}{caption1}{caption2}{width}{mainlabel}` - Side-by-side figures
+
+### Table Commands
+
+- `\resultstable{caption}{label}{header}{data}` - Basic results table
+- `\metricstable{label}{content}` - Performance metrics table
+- `\summarytable{label}{content}` - Statistical summary table
+
+### Reference Shortcuts
+
+- `\figref{label}` - Reference to a figure
+- `\tabref{label}` - Reference to a table
+- `\secref{label}` - Reference to a section
+
+## Usage Examples
+
+### Insert a Figure
+
+```latex
+\insertfigure{figures/my_plot.pdf}{0.8}{Description of the plot}{fig:myplot}
+```
+
+### Create a Metrics Table
+
+```latex
+\metricstable{tab:metrics}{
+    HMM & 0.85 & 0.82 & 0.88 & 0.85 \\
+    LSTM & 0.87 & 0.84 & 0.89 & 0.86 \\
+}
+```
+
+### Side-by-Side Figures
+
+```latex
+\sidefigures{figures/plot1.pdf}{figures/plot2.pdf}
+    {First plot}{Second plot}{0.45}{fig:comparison}
+```
+
+## Adding Figures
+
+Place your figure files (PDF, PNG, JPG) in the `figures/` directory and reference them using the commands above.
+
+## Adding References
+
+Add your bibliography entries to `references.bib` and cite them in the document using `\cite{key}`.

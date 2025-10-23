@@ -1,0 +1,141 @@
+% Custom commands and environments for graphs and tables
+
+% ==================== FIGURE COMMANDS ====================
+
+% Command for inserting a single figure
+% Usage: \insertfigure{path}{width}{caption}{label}
+\newcommand{\insertfigure}[3]{
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.9\textwidth]{figures/#1}
+        \caption{#2}
+        \label{#3}
+    \end{figure}
+}
+
+% Command for inserting a figure with custom positioning
+% Usage: \insertfigurepos{position}{path}{width}{caption}{label}
+\newcommand{\insertfigurepos}[5]{
+    \begin{figure}[#1]
+        \centering
+        \includegraphics[width=#3\textwidth]{#2}
+        \caption{#4}
+        \label{#5}
+    \end{figure}
+}
+
+% Command for side-by-side figures
+% Usage: \sidefigures{path1}{path2}{caption1}{caption2}{width}{mainlabel}
+\newcommand{\sidefigures}[6]{
+    \begin{figure}[H]
+        \centering
+        \begin{subfigure}[b]{#5\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{#1}
+            \caption{#3}
+            \label{#6a}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}[b]{#5\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{#2}
+            \caption{#4}
+            \label{#6b}
+        \end{subfigure}
+        \caption{Comparison of results}
+        \label{#6}
+    \end{figure}
+}
+
+% ==================== TABLE COMMANDS ====================
+
+% Command for a basic results table
+% Usage: \resultstable{caption}{label}{header row}{data rows}
+\newcommand{\resultstable}[4]{
+    \begin{table}[H]
+        \centering
+        \caption{#1}
+        \label{#2}
+        \begin{tabular}{#3}
+            \toprule
+            #4
+            \bottomrule
+        \end{tabular}
+    \end{table}
+}
+
+% Command for performance metrics table
+% Usage: \metricstable{label}{content}
+\newcommand{\metricstable}[2]{
+    \begin{table}[H]
+        \centering
+        \caption{Model Performance Metrics}
+        \label{#1}
+        \begin{tabular}{lcccc}
+            \toprule
+            \textbf{Model} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} \\
+            \midrule
+            #2
+            \bottomrule
+        \end{tabular}
+    \end{table}
+}
+
+% Command for statistical summary table
+% Usage: \summarytable{label}{content}
+\newcommand{\summarytable}[2]{
+    \begin{table}[H]
+        \centering
+        \caption{Statistical Summary}
+        \label{#1}
+        \begin{tabular}{lcccccc}
+            \toprule
+            \textbf{Variable} & \textbf{Mean} & \textbf{Std} & \textbf{Min} & \textbf{25\%} & \textbf{75\%} & \textbf{Max} \\
+            \midrule
+            #2
+            \bottomrule
+        \end{tabular}
+    \end{table}
+}
+
+% ==================== FORMATTING COMMANDS ====================
+
+% Highlight text
+\newcommand{\highlight}[1]{\textcolor{red}{#1}}
+
+% Bold math
+\newcommand{\bm}[1]{\boldsymbol{#1}}
+
+% Reference shortcuts
+\newcommand{\figref}[1]{Figure~\ref{#1}}
+\newcommand{\tabref}[1]{Table~\ref{#1}}
+% \eqref already defined by amsmath package
+\newcommand{\secref}[1]{Section~\ref{#1}}
+
+% ==================== MATH COMMANDS ====================
+
+% Common probability and statistics notation
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\text{Var}}
+\newcommand{\Cov}{\text{Cov}}
+\newcommand{\Prob}{\mathbb{P}}
+
+% Matrix and vector notation
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+
+% ==================== CUSTOM ENVIRONMENTS ====================
+
+% Environment for key findings box
+\newenvironment{keyfindings}
+{
+    \begin{center}
+    \begin{tabular}{|p{0.9\textwidth}|}
+    \hline
+    \textbf{Key Findings:} \\
+}
+{
+    \\ \hline
+    \end{tabular}
+    \end{center}
+}
