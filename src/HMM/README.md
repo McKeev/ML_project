@@ -17,7 +17,7 @@ Often referred to as the "Fear Index", this feature measures market sentiment.
 ### Macro
 
 
-#### `SLOPE_2Y_10Y` - 10-Year Minus 2-Year Treasury Yield Spread
+#### `SLOPE_2Y_10Y` - 10-Year Minus 2-Year Treasury Yield Spread (FRED)
 
 The 10-Year–2-Year Treasury Yield Spread measures the difference between the yield on the U.S. 10-year Treasury note and the 2-year Treasury note.
 It reflects investors’ expectations for future growth, inflation, and monetary policy.
@@ -26,7 +26,7 @@ A **positive** slope (long yields > short yields) typically signals expectations
 
 An **inverted** slope (short yields > long yields) often precedes economic slowdowns or recessions, as markets anticipate rate cuts.
 
-#### `EMVMACROBUS` - Equity Market Volatility Tracker: Macroeconomic News and Outlook: Business Investment And Sentiment [(FRED)](https://fred.stlouisfed.org/series/EMVMACROBUS)
+#### `MACROBUS` - Equity Market Volatility Tracker: Macroeconomic News and Outlook: Business Investment And Sentiment [(FRED)](https://fred.stlouisfed.org/series/EMVMACROBUS)
 
 Measures the share of newspaper articles that discuss volatility or uncertainty in the context of macroeconomic and business conditions.
 It is derived from large-scale text analysis of major newspapers (e.g., Wall Street Journal, Financial Times, New York Times), identifying articles that simultaneously mention terms related to the economy and uncertainty.

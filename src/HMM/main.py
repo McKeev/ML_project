@@ -11,7 +11,13 @@ Description:
 # ----------------------------------------------------------------------------
 # First Party Imports
 # Third Party Imports
+import pandas as pd
+import polars as pl
 # Local Imports
+import src.utils as utils
+
+# Set up logger
+logger = utils.setup_logger(__name__)
 
 # ----------------------------------------------------------------------------
 # ============================= CONSTANTS ====================================
@@ -25,8 +31,148 @@ Description:
 # ============================= FUNCTIONS ====================================
 # ----------------------------------------------------------------------------
 
+
+def features_df() -> pd.DataFrame:
+    """
+    Create a DataFrame containing features for the HMM.
+
+    Combines multiple data sources into a single weekly DataFrame with
+    the following features:
+    - VIX: CBOE Volatility Index
+    - SLOPE_2Y_10Y: Treasury yield curve slope (10Y - 2Y)
+    - MACROBUS: Equity Market Volatility - Macro Uncertainty Index
+    - HY_SPREAD: BofA US High Yield Option-Adjusted Spread
+    - LRET: SPY weekly log returns
+    - DIST_MA3m: Distance from 3-month moving average (%)
+    - DIST_MA1y: Distance from 1-year moving average (%)
+
+    All data is resampled to weekly frequency (Friday close), forward-filled,
+    and filtered to the common date range where all features have data.
+
+    Returns
+    -------
+    pd.DataFrame
+        DataFrame with Date index (weekly, Fridays) and float columns for
+        each feature. Date range: earliest complete data to end of test window.
+    """
+
+    features = []
+
+    features.append(
+        pl.scan_csv(utils.DATA_CLEAN / 'vix_cor.csv', try_parse_dates=True)
+        .select(
+            pl.col('').alias('Date'),
+            pl.col('vix').alias('VIX')
+        )
+        .drop_nulls()
+    )
+
+    features.append(
+        pl.scan_csv(utils.DATA_CLEAN / 'ust_all.csv', try_parse_dates=True)
+        .select(
+            pl.col('Date'),
+            pl.col('SLOPE_2Y_10Y')
+        )
+        .drop_nulls()
+    )
+
+    features.append(
+        pl.scan_csv(utils.DATA_RAW / 'EMVMACROBUS.csv', try_parse_dates=True)
+        .sort('observation_date')
+        .select(
+            # Shift by one to prevent data leakage
+            pl.col('observation_date').alias('Date'),
+            pl.col('EMVMACROBUS').shift(1).alias('MACROBUS')
+        )
+        .drop_nulls()
+    )
+
+    features.append(
+        pl.scan_csv(
+            utils.DATA_RAW / 'BoFA_US_HY_spread.csv',
+            try_parse_dates=True
+        )
+        .select(
+            pl.col('observation_date').alias('Date'),
+            pl.col('BAMLH0A0HYM2').alias('HY_SPREAD')
+        )
+        .drop_nulls()
+    )
+
+    features.append(
+        pl.scan_csv(utils.DATA_CLEAN / 'spy_longer.csv', try_parse_dates=True)
+        .select(
+            pl.col('Date'),
+            pl.col('SPY_LRET_1W').alias('LRET'),
+            pl.col('DIST_MA3m'),
+            pl.col('DIST_MA1y')
+        )
+        .drop_nulls()
+    )
+
+    # Merge all features to one df
+    df = utils.join_all(features).sort('Date')
+
+    # Should start at latest start date
+    sdate, _ = utils.get_common_date_range(df)
+
+    df = (
+        df
+        .with_columns(
+            pl.all().fill_null(strategy='forward')  # FFill
+        )
+        # Make it end of week data (FRI corresponds to weekly close)
+        .group_by_dynamic(
+            'Date',
+            every='1w',
+            start_by='friday',
+            closed='right',
+            label='right'
+        )
+        .agg(pl.all().last())
+        # Only keep data within full window
+        .filter(
+            pl.col('Date').is_between(sdate, utils.TEST_WINDOW[-1])
+        )
+    ).collect()
+
+    # --------- Data checks ---------
+
+    # EVERY date should be 7 days apart
+    date_diffs = df.select(
+        pl.col('Date').diff().alias('date_diff')
+    ).to_series().drop_nulls().unique()
+    if len(date_diffs) > 1:
+        logger.warning(
+            f"Unique date differences (days): {date_diffs.to_list()}"
+        )
+    else:
+        logger.info("All date differences are consistent.")
+
+    # Should not have any nulls
+    null_counts = df.select(
+        pl.all().is_null().sum()
+    ).to_series()
+    if null_counts.sum() > 0:
+        logger.warning(f"Null counts per column:\n{null_counts}")
+    else:
+        logger.info("No null values found in the DataFrame.")
+
+    # Convert to pandas with Date as index and all columns as float
+    pdf = df.to_pandas().set_index('Date')
+    return pdf.astype(float)
+
+
 # ----------------------------------------------------------------------------
 # =============================== MAIN =======================================
 # ----------------------------------------------------------------------------
 if __name__ == '__main__':
-    pass
+    import matplotlib.pyplot as plt
+    results = features_df()
+    print(results)
+
+    for col in results.columns:
+        results[col].plot(title=col)
+        plt.show()
+
+    print(results)
