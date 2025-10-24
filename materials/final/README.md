@@ -4,6 +4,16 @@ This directory contains the LaTeX source files for the Machine Learning project 
 
 **IMPORTANT! Don't commit PDFs please, it creates needless diffs.**
 
+## Guidelines
+
+- **Content:** Comprehensive write-up of the full project.
+- **Page limit:** 8–12 pages (excluding cover page, table of content, and reference list; including all other content) .
+- **Formatting:** Times New Roman, size 11 font, 1.5 line spacing, 1-inch margins on all sides
+- **File name:** Group#_Final_Report (replace # with your group number)
+- **File format:** PDF
+- **Due date:** 23:59, Wed, 29 Oct 2025
+- **Policy:** Late submission policy applies
+
 ## Structure
 
 ```
@@ -80,7 +90,7 @@ The `includes/commands.tex` file provides several custom commands for working wi
 ### Insert a Figure
 
 ```latex
-\insertfigure{figures/my_plot.pdf}{0.8}{Description of the plot}{fig:myplot}
+\insertfigure{my_plot.pdf}{Description of the plot}{fig:myplot}
 ```
 
 ### Create a Metrics Table
