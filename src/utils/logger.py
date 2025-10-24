@@ -5,6 +5,12 @@ import logging
 import sys
 from pathlib import Path
 
+try:
+    import colorlog
+    HAS_COLORLOG = True
+except ImportError:
+    HAS_COLORLOG = False
+
 
 def setup_logger(
     name: str = __name__,
@@ -54,26 +60,49 @@ def setup_logger(
 
     # Default format
     if format_string is None:
-        format_string = (
-            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-        )
+        if HAS_COLORLOG:
+            format_string = (
+                '%(log_color)s%(asctime)s - %(name)s - %(levelname)s - '
+                '%(message)s%(reset)s'
+            )
+        else:
+            format_string = (
+                '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+            )
 
-    formatter = logging.Formatter(format_string)
-
-    # Console handler
+    # Console handler with color support
     console_handler = logging.StreamHandler(sys.stdout)
     console_handler.setLevel(level)
+
+    if HAS_COLORLOG:
+        formatter = colorlog.ColoredFormatter(
+            format_string,
+            log_colors={
+                'DEBUG': 'blue',
+                'INFO': 'white',
+                'WARNING': 'bold_yellow',
+                'ERROR': 'bold_red',
+                'CRITICAL': 'bold_white,bg_red',
+            }
+        )
+    else:
+        formatter = logging.Formatter(format_string)
+
     console_handler.setFormatter(formatter)
     logger.addHandler(console_handler)
 
-    # File handler (if specified)
+    # File handler (if specified) - without colors
     if log_file is not None:
         log_path = Path(log_file)
         log_path.parent.mkdir(parents=True, exist_ok=True)
 
         file_handler = logging.FileHandler(log_path)
         file_handler.setLevel(level)
-        file_handler.setFormatter(formatter)
+
+        # Use plain formatter for file (no colors)
+        file_format = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        file_formatter = logging.Formatter(file_format)
+        file_handler.setFormatter(file_formatter)
         logger.addHandler(file_handler)
 
     return logger
