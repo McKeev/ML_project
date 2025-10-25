@@ -1,5 +1,5 @@
 """
-File Name: plotting.py
+File Name: analytics.py
 Author: Cedric McKeever
 Date: 2025-10-24
 Description:
@@ -52,11 +52,39 @@ class CompareStrategies:
         self.strat1 = performance(self.strat1_ret)
         self.strat2 = performance(self.strat2_ret)
 
+    def performance_table(self) -> pd.DataFrame:
+        """
+        Create a performance comparison table for the two strategies.
+        CAUTION: Returns strings formatted for display.
+
+        Returns
+        -------
+        pd.DataFrame
+            DataFrame with performance metrics for both strategies.
+        """
+        data = {
+            'Metric': ['Annualized Return', 'Annualized Volatility',
+                       'Sharpe Ratio', 'Maximum Drawdown'],
+            self.strat1_name: [
+                f'{self.strat1['ret']:.2f}%',
+                f'{self.strat1['vol']:.2f}%',
+                f'{self.strat1['SR']:.2f}',
+                f'{self.strat1['Max DD']:.2f}%',
+            ],
+            self.strat2_name: [
+                f'{self.strat2['ret']:.2f}%',
+                f'{self.strat2['vol']:.2f}%',
+                f'{self.strat2['SR']:.2f}',
+                f'{self.strat2['Max DD']:.2f}%'
+            ]
+        }
+        return pd.DataFrame(data)
+
     def cumret_vol(
         self,
         leverage: pd.Series | None = None,
         name: str | None = None,
-    ) -> None:
+    ) -> plt.Figure:
 
         fig, axes = plt.subplots(
             2,
@@ -139,7 +167,8 @@ class CompareStrategies:
         if name is not None:
             fig.suptitle(name, weight='bold', fontsize=16)
 
-        return fig.tight_layout()
+        fig.tight_layout()
+        return fig
 
 
 # ----------------------------------------------------------------------------
