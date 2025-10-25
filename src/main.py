@@ -17,6 +17,9 @@ import pandas as pd
 import src.utils as utils
 from src.vol import target_volatility
 
+# Start logger
+logger = utils.setup_logger(__name__)
+
 # ----------------------------------------------------------------------------
 # ============================= CONSTANTS ====================================
 # ----------------------------------------------------------------------------
@@ -35,7 +38,70 @@ TABLES.mkdir(parents=True, exist_ok=True)
 # ============================== CLASSES =====================================
 # ----------------------------------------------------------------------------
 
-# ----------------------------------------------------------------------------
+
+class PopulateMaterials:
+
+    def __init__(self) -> None:
+        pass
+
+    def fixed_volatility(self) -> None:
+
+        # ---------------------- SPY vs 10% Target ----------------------
+        def _create_comparison(df, name: str) -> utils.CompareStrategies:
+            comparison = utils.CompareStrategies(
+                df['underlying_returns'],
+                df['net_returns'],
+                strat1_name='Buy and Hold SPY',
+                strat2_name=f'10% Target Vol SPY ({name})',
+            )
+            return comparison
+
+        # Load GARCH 1w predictions
+        garch = pd.read_csv(
+            utils.DATA_CLEAN / 'spy_features.csv',
+            parse_dates=['date'],
+            index_col=0
+        )['garch_1w']
+        garch = garch.loc[garch.index.day_name() == 'Friday']
+
+        # Backtest fixed vol target with GARCH predictor
+        garch_fixed = target_volatility(
+            vol_target=10.0,
+            predictor=garch
+        )
+        garch_comp = _create_comparison(garch_fixed, 'GARCH')
+        to_figures(
+            fig=garch_comp.cumret_vol(),
+            filename='garch10_vs_spy'
+        )
+
+        # Backtest fixed vol target with ridgeVol predictor
+        ridge_fixed = target_volatility(
+            vol_target=10.0,
+            predictor=None  # Default is ridgeVol
+        )
+        ridge_comp = _create_comparison(ridge_fixed, 'ridgeVol')
+        to_figures(
+            fig=ridge_comp.cumret_vol(),
+            filename='ridge10_vs_spy'
+        )
+
+        # Create performance table
+        garch_table = garch_comp.performance_table()
+        ridge_table = ridge_comp.performance_table()
+
+        # Combine horizontally: SPY once, then both strategies as columns
+        # Drop duplicate SPY column from ridge_table
+        vol_table = garch_table.join(
+            ridge_table.iloc[:, 2:],  # Skip 'Metric' and 'Buy and Hold SPY'
+            how='left'
+        )
+
+        to_tables(
+            df=vol_table,
+            filename='fixed_vol_performance',
+        )
+
 # ============================= FUNCTIONS ====================================
 # ----------------------------------------------------------------------------
 
@@ -58,6 +124,7 @@ def to_figures(fig: plt.Figure, filename: str) -> None:
         facecolor='white',
         edgecolor='none',
     )
+    logger.info(f"Saved figure as {filename}.pdf")
 
 
 def to_tables(
@@ -84,21 +151,12 @@ def to_tables(
     latex = latex.replace('%', r'\%')
     with open(TABLES / f'{filename}.tex', 'w') as f:
         f.write(latex)
+    logger.info(f"Saved table as {filename}.tex")
 
 
 # ----------------------------------------------------------------------------
 # =============================== MAIN =======================================
 # ----------------------------------------------------------------------------
 if __name__ == '__main__':
-    df = target_volatility()
-    comparison = utils.CompareStrategies(
-        df['underlying_returns'],
-        df['net_returns'],
-        strat1_name='Buy and Hold SPY',
-        strat2_name='10% Target Vol SPY',
-    )
-    fig = comparison.cumret_vol(name='10% Target Vol SPY (ridgeVol) vs SPY')
-    table = comparison.performance_table()
-
-    to_figures(fig, 'test_graph')
-    to_tables(table, 'test_table')
+    pop = PopulateMaterials()
+    pop.fixed_volatility()

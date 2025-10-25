@@ -75,12 +75,15 @@ def setup_logger(
     console_handler.setLevel(level)
 
     if HAS_COLORLOG:
+        # Use green for __main__ INFO messages, white for others
+        info_color = 'bold_green' if name == '__main__' else 'white'
+
         formatter = colorlog.ColoredFormatter(
             format_string,
             log_colors={
                 'DEBUG': 'blue',
-                'INFO': 'white',
-                'WARNING': 'bold_yellow',
+                'INFO': info_color,
+                'WARNING': 'light_yellow',
                 'ERROR': 'bold_red',
                 'CRITICAL': 'bold_white,bg_red',
             }
