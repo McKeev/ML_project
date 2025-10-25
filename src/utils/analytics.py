@@ -64,18 +64,18 @@ class CompareStrategies:
         """
         data = {
             'Metric': ['Annualized Return (%)', 'Annualized Volatility (%)',
-                       'Sharpe Ratio', 'Maximum Drawdown (%)'],
+                       'Maximum Drawdown (%)', 'Sharpe Ratio'],
             self.strat1_name: [
                 self.strat1['ret'],
                 self.strat1['vol'],
-                self.strat1['SR'],
                 self.strat1['Max DD'],
+                self.strat1['SR'],
             ],
             self.strat2_name: [
                 self.strat2['ret'],
                 self.strat2['vol'],
+                self.strat2['Max DD'],
                 self.strat2['SR'],
-                self.strat2['Max DD']
             ]
         }
         return pd.DataFrame(data)

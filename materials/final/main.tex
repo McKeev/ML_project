@@ -147,29 +147,28 @@ You can create figures like this (and refer to them like this \figref{fig:exampl
 The figure file \texttt{example\_figure.png} should be located in the \texttt{figures} folder.
 
 \subsection{Tables}
-You can create tables like this (and refer to them like this \tabref{tab:example}):
+You can create tables like this (and refer to them like this \tabref{tab:test}):
 
-\begin{table}[H]
-    \centering
-    \caption{Example results table}
-    \label{tab:example}
-    \begin{tabular}{lrrr}
-        \toprule
-        Model & Accuracy & Precision & Recall \\
-        \midrule
-        HMM & 0.85 & 0.82 & 0.88 \\
-        LSTM & 0.87 & 0.84 & 0.89 \\
-        \bottomrule
-    \end{tabular}
-\end{table}
 
-Can also import tables from external files like this (and refer to them like this \tabref{tab:test}):
 \inserttable{test_table.tex}{Example imported table}{tab:test}
+
+% ==================== ACTUAL DOCUMENT ====================
+\newpage
+
 
 \section{Introduction}
 \label{sec:introduction}
 
 We'll write the introduction here.
+
+\section{Volatility Prediction}
+\label{sec:volatility}
+
+This section will discuss our volatility stuff.
+
+\inserttable{fixed_vol_performance.tex}{Comparison of Fixed Volatility Strategies at a 10\% Target}{tab:fixed_vol_comparison}
+
+
 
 \section{Conclusion}
 \label{sec:conclusion}

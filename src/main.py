@@ -52,7 +52,7 @@ class PopulateMaterials:
                 df['underlying_returns'],
                 df['net_returns'],
                 strat1_name='Buy and Hold SPY',
-                strat2_name=f'10% Target Vol SPY ({name})',
+                strat2_name=f'{name} Target',
             )
             return comparison
 
