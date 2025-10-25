@@ -69,12 +69,13 @@ The `includes/commands.tex` file provides several custom commands for working wi
 
 ### Figure Commands
 
-- `\insertfigure{path}{caption}{label}` - Insert a single figure
+- `\insertfigure{filename}{caption}{label}` - Insert a single figure from `/figures`
 - `\insertfigurepos{position}{path}{width}{caption}{label}` - Insert figure with custom positioning
 - `\sidefigures{path1}{path2}{caption1}{caption2}{width}{mainlabel}` - Side-by-side figures
 
 ### Table Commands
 
+- `\inserttable{filename}{caption}{label}` - Insert a single table from `/tables`
 - `\resultstable{caption}{label}{header}{data}` - Basic results table
 - `\metricstable{label}{content}` - Performance metrics table
 - `\summarytable{label}{content}` - Statistical summary table
@@ -87,13 +88,16 @@ The `includes/commands.tex` file provides several custom commands for working wi
 
 ## Usage Examples
 
-### Insert a Figure
+### Insert a Figure from `\figures`
 
 ```latex
 \insertfigure{my_plot.pdf}{Description of the plot}{fig:myplot}
 ```
 
-### Create a Metrics Table
+### Create a Table from `\tables`
+```latex
+\inserttable{my_table.tex}{Description of table}{tab:mytable}
+```
 
 ```latex
 \metricstable{tab:metrics}{

@@ -3,7 +3,7 @@
 % ==================== FIGURE COMMANDS ====================
 
 % Command for inserting a single figure
-% Usage: \insertfigure{path}{width}{caption}{label}
+% Usage: \insertfigure{filename}{caption}{label}
 \newcommand{\insertfigure}[3]{
     \begin{figure}[H]
         \centering
@@ -48,6 +48,17 @@
 }
 
 % ==================== TABLE COMMANDS ====================
+
+% Insert table from /tables
+% Usage: \inserttable{filename}{caption}{label}
+\newcommand{\inserttable}[3]{
+    \begin{table}[htbp]
+        \centering
+        \caption{#2}
+        \label{#3}
+        \input{tables/#1}
+    \end{table}
+}
 
 % Command for a basic results table
 % Usage: \resultstable{caption}{label}{header row}{data rows}

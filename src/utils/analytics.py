@@ -63,19 +63,19 @@ class CompareStrategies:
             DataFrame with performance metrics for both strategies.
         """
         data = {
-            'Metric': ['Annualized Return', 'Annualized Volatility',
-                       'Sharpe Ratio', 'Maximum Drawdown'],
+            'Metric': ['Annualized Return (%)', 'Annualized Volatility (%)',
+                       'Sharpe Ratio', 'Maximum Drawdown (%)'],
             self.strat1_name: [
-                f'{self.strat1['ret']:.2f}%',
-                f'{self.strat1['vol']:.2f}%',
-                f'{self.strat1['SR']:.2f}',
-                f'{self.strat1['Max DD']:.2f}%',
+                self.strat1['ret'],
+                self.strat1['vol'],
+                self.strat1['SR'],
+                self.strat1['Max DD'],
             ],
             self.strat2_name: [
-                f'{self.strat2['ret']:.2f}%',
-                f'{self.strat2['vol']:.2f}%',
-                f'{self.strat2['SR']:.2f}',
-                f'{self.strat2['Max DD']:.2f}%'
+                self.strat2['ret'],
+                self.strat2['vol'],
+                self.strat2['SR'],
+                self.strat2['Max DD']
             ]
         }
         return pd.DataFrame(data)
