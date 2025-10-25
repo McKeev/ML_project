@@ -28,7 +28,7 @@ An **inverted** slope (short yields > long yields) often precedes economic slowd
 
 #### `MACROBUS` - Equity Market Volatility Tracker: Macroeconomic News and Outlook: Business Investment And Sentiment [(FRED)](https://fred.stlouisfed.org/series/EMVMACROBUS)
 
-Measures the share of newspaper articles that discuss volatility or uncertainty in the context of macroeconomic and business conditions.
+Measures the share of newspaper articles that discuss E: economic, economy, financial ; M: stock market, equity, S&P ; V: volatility, risky or uncertainty in the context of macroeconomic and business conditions.
 It is derived from large-scale text analysis of major newspapers (e.g., Wall Street Journal, Financial Times, New York Times), identifying articles that simultaneously mention terms related to the economy and uncertainty.
 
 The index reflects the intensity of media coverage of macroeconomic uncertainty — capturing shifts in the perceived stability of the economic and business environment.
