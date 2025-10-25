@@ -1,5 +1,5 @@
 """"
-Testing out a simple volatility targetting system.
+Module for implementing volatility-targeting strategies using leverage.
 """
 
 # First-Party Imports
@@ -129,7 +129,7 @@ def apply_leverage(
         rf = rf.sort_index()
 
     # Name the series for use in df
-    returns.name = 'returns'
+    returns.name = 'underlying_returns'
     leverage.name = 'leverage'
     rf.name = 'rf'
 
@@ -151,7 +151,7 @@ def apply_leverage(
     df = df.dropna()
 
     # Calculate leveraged returns
-    df['levered_returns'] = df['returns'] * df['leverage']
+    df['levered_returns'] = df['underlying_returns'] * df['leverage']
 
     # Add risk-free returns
     df = df.join(rf, how='left')
@@ -217,7 +217,7 @@ def target_volatility(
     -------
     pd.DataFrame
         DataFrame with Date index and the following columns:
-        - returns: defaults to SPY daily returns (%)
+        - underlying_returns: defaults to SPY daily returns (%)
         - leverage: Applied leverage ratio
         - levered_returns: Returns multiplied by leverage (%)
         - rf: Daily risk-free rate (%)
@@ -229,11 +229,11 @@ def target_volatility(
     >>> # Fixed 10% volatility target
     >>> strategy = target_volatility(vol_target=10.0)
     >>> print(strategy.head(3))
-                 returns  leverage  levered_returns  ..  net_returns
+                underlying_returns   leverage   ..  net_returns
     Date
-    2020-01-06  0.381502  0.951035         0.362822  ..     0.363121
-    2020-01-07 -0.281177  0.951035        -0.267409  ..     0.000299
-    2020-01-08  0.532953  0.951035         0.506857  ..     0.000299
+    2020-01-06            0.381502   0.951035   ..     0.363121
+    2020-01-07           -0.281177   0.951035   ..     0.000299
+    2020-01-08            0.532953   0.951035   ..     0.000299
 
     Notes
     -----
@@ -286,7 +286,7 @@ if __name__ == "__main__":
 
     results = target_volatility()
     comp = CompareStrategies(
-        strat1_returns=results['returns'],
+        strat1_returns=results['underlying_returns'],
         strat2_returns=results['net_returns'],
         strat1_name='SPY',
         strat2_name='SPY, 10% Vol Target'
