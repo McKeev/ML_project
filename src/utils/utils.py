@@ -1,14 +1,23 @@
 from pathlib import Path
 from functools import reduce
 import datetime as dt
+import warnings
 
 import polars as pl
+import pandas as pd
 
 from .logger import setup_logger
 
+# Suppress openpyxl warning about default style
+warnings.filterwarnings('ignore', category=UserWarning, module='openpyxl')
 
+# Setup logger
 logger = setup_logger(__name__)
 
+
+# ----------------------------------------------------------------------------
+# ============================= CONSTANTS ====================================
+# ----------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent.parent.parent
 DATA = ROOT / 'DATA'
 DATA_RAW = DATA / 'raw'
@@ -16,6 +25,22 @@ DATA_CLEAN = DATA / 'cleaned'
 
 # Defined test window
 TEST_WINDOW = [dt.datetime(2020, 1, 1), dt.datetime(2025, 8, 31)]
+
+# Risk free rate over the test window
+RF = pd.read_excel(
+    DATA_RAW / 'FRED.xlsx',
+    parse_dates=['Effective Date'],
+    index_col=0
+    )
+RF = RF.loc[
+    (RF.index >= TEST_WINDOW[0])
+    & (RF.index <= TEST_WINDOW[1])
+    & (RF['Rate Type'] == 'SOFR'),
+    'Rate (%)'
+].sort_index()
+RF.index.name = 'Date'
+RF.name = 'SOFR'
+MEAN_RF = RF.mean()
 
 
 def join_all(frames: list[pl.LazyFrame], how: str = "full") -> pl.LazyFrame:

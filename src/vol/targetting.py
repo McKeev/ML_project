@@ -10,7 +10,14 @@ import warnings
 import pandas as pd
 
 # Local Imports
-from src.utils import setup_logger, DATA_RAW, TEST_WINDOW, ROOT
+from src.utils import (
+    CompareStrategies,
+    setup_logger,
+    DATA_RAW,
+    TEST_WINDOW,
+    ROOT,
+    RF,
+)
 
 # Suppress openpyxl warning about default style
 warnings.filterwarnings('ignore', category=UserWarning, module='openpyxl')
@@ -117,12 +124,7 @@ def apply_leverage(
     if rf:
         rf = rf.copy()
     else:
-        rf = pd.read_excel(
-            DATA_RAW / 'FRED.xlsx',
-            parse_dates=['Effective Date'],
-            index_col=0
-        )
-        rf = rf.loc[rf['Rate Type'] == 'EFFR', 'Rate (%)']
+        rf = RF
         rf = ((1 + rf/100) ** (1/252) - 1) * 100  # Daily risk-free rate
         rf = rf.sort_index()
 
@@ -201,7 +203,7 @@ def target_volatility(
         daily returns.
     rf : pd.Series | None, default=None
         Series of risk-free returns (in percentage points). If None, uses
-        FRED EFFR rates.
+        FRED SOFR rates.
     start : dt.datetime, default=TEST_WINDOW[0]
         Start date for the strategy backtest.
     end : dt.datetime, default=TEST_WINDOW[1]
@@ -273,7 +275,8 @@ def target_volatility(
 
 
 if __name__ == "__main__":
-
+    import matplotlib.pyplot as plt
+    # Can also compare to this
     garch = pd.read_csv(
         ROOT / 'data' / 'cleaned' / 'spy_features.csv',
         parse_dates=['date'],
@@ -281,4 +284,12 @@ if __name__ == "__main__":
     )['garch_1w']
     garch = garch.loc[garch.index.day_name() == 'Friday']
 
-    print(target_volatility())
+    results = target_volatility()
+    comp = CompareStrategies(
+        strat1_returns=results['returns'],
+        strat2_returns=results['net_returns'],
+        strat1_name='SPY',
+        strat2_name='SPY, 10% Vol Target'
+    )
+    comp.cumret_vol(name='Performance of Vol Targeting Strategy, RidgeVol')
+    plt.show()
