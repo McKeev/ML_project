@@ -13,6 +13,17 @@
     \end{figure}
 }
 
+% Command for inserting a single figure
+% Usage: \insertfigure{filename}{caption}{width}{label}
+\newcommand{\insertfigurewidth}[4]{
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=#3\textwidth]{figures/#1}
+        \caption{#2}
+        \label{#4}
+    \end{figure}
+}
+
 % Command for inserting a figure with custom positioning
 % Usage: \insertfigurepos{position}{path}{width}{caption}{label}
 \newcommand{\insertfigurepos}[5]{

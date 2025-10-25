@@ -57,12 +57,16 @@ def infer_leverage(
     leverage = leverage.resample('D').last()
     leverage = leverage.shift(3)  # Shift by 3 days bc WE
     leverage = leverage.ffill()
-    return leverage.dropna()
+    leverage = leverage.dropna()
+    if leverage.empty:
+        logger.error("Leverage series is empty after processing.")
+        raise ValueError("Leverage series is empty after processing.")
+    return leverage
 
 
 def infer_leverage_fixed(
     prediction: pd.Series,
-    target: float,
+    target: float | int,
 ) -> pd.Series:
     """
     Determines the leverage needed to target a specific volatility level.
@@ -71,7 +75,7 @@ def infer_leverage_fixed(
     ----------
     prediction : pd.Series
         Series of predicted volatility estimates (in percentage points).
-    target : float
+    target : float | int
         Target volatility level (in percentage points).
 
     Returns
@@ -90,6 +94,7 @@ def apply_leverage(
     leverage: pd.Series,
     returns: pd.Series | None = None,
     rf: pd.Series | None = None,
+    verbose: bool = True,
 ) -> pd.DataFrame:
     """
     Applies the leverage to the returns.
@@ -105,6 +110,8 @@ def apply_leverage(
         Series of risk-free returns (in percentage points). Default is None.
         It should be aligned with the returns index (ie end of that day rate).
         Default is None, in which case FRED EFFR rates are used.
+    verbose : bool, default=True
+        If False, suppresses WARNING level logging messages.
 
     Returns
     -------
@@ -160,7 +167,7 @@ def apply_leverage(
         logger.warning(
             "Risk-free returns have NaNs after joining. "
             "These will be frontfilled."
-        )
+        ) if verbose else None
         df['rf'] = df['rf'].ffill()
 
     # Add risk free returns
@@ -181,6 +188,7 @@ def target_volatility(
     start: dt.datetime = TEST_WINDOW[0],
     end: dt.datetime = TEST_WINDOW[1],
     predictor: pd.Series | None = None,
+    verbose: bool = True,
 ) -> pd.DataFrame:
     """
     Implement a volatility-targeting strategy using leverage.
@@ -193,7 +201,7 @@ def target_volatility(
 
     Parameters
     ----------
-    vol_target : float | pd.Series, default=10.0
+    vol_target : float | int | pd.Series, default=10.0
         Target volatility level in percentage points (annualized).
         Can be either:
         - float: Fixed target volatility for the entire period
@@ -212,6 +220,8 @@ def target_volatility(
         Series of predicted volatility estimates (in percentage points).
         If None, uses the default ridgeVol model predictions from
         'src/vol/ridgeVol.csv'.
+    verbose : bool, default=True
+        If False, suppresses WARNING level logging messages.
 
     Returns
     -------
@@ -256,20 +266,32 @@ def target_volatility(
     predictor = predictor.loc[start:end]
 
     # Infer the leverage needed to achieve vol target
-    if isinstance(vol_target, float):
+    if isinstance(vol_target, float) or isinstance(vol_target, int):
         leverage = infer_leverage_fixed(predictor, target=vol_target)
     elif isinstance(vol_target, pd.Series):
         leverage = infer_leverage(predictor, target=vol_target)
-
+    else:
+        raise TypeError(
+            'vol_target must be float, int or pd.Series, '
+            f'got {type(vol_target)}'
+        )
     # Time period stuff
     if leverage.index[0] > start:
         # If the first leverage date is after the first return date,
         # we need to adjust the start date
         start = leverage.index[0]
-        logger.info(f"Adjusted start date to {start} due to leverage data.")
+        if verbose:
+            logger.info(
+                f"Adjusted start date to {start} due to leverage data."
+            )
 
     # Apply the leverage
-    strategy = apply_leverage(leverage, returns=returns, rf=rf)
+    strategy = apply_leverage(
+        leverage,
+        returns=returns,
+        rf=rf,
+        verbose=verbose
+    )
 
     return strategy
 

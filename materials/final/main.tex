@@ -17,6 +17,13 @@
 \usepackage{caption}
 \usepackage{subcaption}
 
+% APA 7 caption formatting - italicized captions
+\captionsetup{
+    font=it,              % Italicized caption text
+    labelfont={bf,it},    % Bold + italic for "Figure 1" or "Table 1"
+    labelsep=period,      % Period after figure/table number
+}
+
 % Packages for tables
 \usepackage{booktabs}
 \usepackage{multirow}
@@ -121,7 +128,7 @@ Any other questions, ask AI haha.
 
 \subsection{Citations}
 
-To cite a reference, simply do like this \parencite{example2020}.
+To cite a reference, simply do like this \parencite{emvpaper2019}.
 Or can also do this \textcite{example2020}.
 Or even like this \cite{example2020}.
 I recommend using \href{https://www.scribbr.com/}{Scribbr} for help with citations (export to BibLaTeX).
@@ -164,9 +171,15 @@ We'll write the introduction here.
 \section{Volatility Prediction}
 \label{sec:volatility}
 
-This section will discuss our volatility stuff.
+Volatility prediction is a crucial component of our trading strategy.
+As such, it is important that these predictions be as accurate as possible.
+
 
 \inserttable{fixed_vol_performance.tex}{Comparison of Fixed Volatility Strategies at a 10\% Target}{tab:fixed_vol_comparison}
+
+\insertfigurewidth{vol_target_vs_achieved}{Target vs Achieved Volatility}{0.7}{fig:target_vs_achieved}
+
+\insertfigure{ridge10_vs_spy}{Buy and Hold versus ridgeVol 10\% Target Volatility}{fig:ridge10}
 
 
 

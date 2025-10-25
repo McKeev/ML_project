@@ -102,6 +102,50 @@ class PopulateMaterials:
             filename='fixed_vol_performance',
         )
 
+        # ---------------------- COMPARING VOL ACCURACY ----------------------
+        vol_range = list(range(1, 21, 1))
+        garch_vols = [
+            (
+                vol,
+                target_volatility(
+                    vol_target=vol,
+                    predictor=garch,
+                    verbose=False
+                )['net_returns'].std() * (252**0.5)
+            ) for vol in vol_range
+        ]
+
+        ridgevol_vols = [
+            (
+                vol,
+                target_volatility(
+                    vol_target=vol,
+                    predictor=None,  # Default is ridgeVol
+                    verbose=False
+                )['net_returns'].std() * (252**0.5)
+            ) for vol in vol_range
+        ]
+
+        # Create scatter plot of vol target vs achieved vol
+        fig, ax = plt.subplots(figsize=(8, 6))
+        ax.scatter(
+            [vol for vol, _ in garch_vols],
+            [vol for _, vol in garch_vols],
+            label='GARCH',
+            alpha=0.7
+        )
+        ax.scatter(
+            [vol for vol, _ in ridgevol_vols],
+            [vol for _, vol in ridgevol_vols],
+            label='RidgeVol',
+            alpha=0.7
+        )
+        ax.plot([1, 20], [1, 20], color='gray', linestyle='--', lw=1)
+        ax.set_xlabel('Target Volatility (%)')
+        ax.set_ylabel('Achieved Volatility (%)')
+        ax.legend()
+        to_figures(fig, 'vol_target_vs_achieved')
+
 # ============================= FUNCTIONS ====================================
 # ----------------------------------------------------------------------------
 
