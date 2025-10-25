@@ -174,6 +174,8 @@ def apply_leverage(
 
 def target_volatility(
     vol_target: float | pd.Series = 10.0,
+    returns: pd.Series | None = None,
+    rf: pd.Series | None = None,
     start: dt.datetime = TEST_WINDOW[0],
     end: dt.datetime = TEST_WINDOW[1],
     predictor: pd.Series | None = None,
@@ -194,6 +196,12 @@ def target_volatility(
         Can be either:
         - float: Fixed target volatility for the entire period
         - pd.Series: Time-varying target volatility
+    returns : pd.Series | None, default=None
+        Series of asset returns (in percentage points). If None, uses SPY
+        daily returns.
+    rf : pd.Series | None, default=None
+        Series of risk-free returns (in percentage points). If None, uses
+        FRED EFFR rates.
     start : dt.datetime, default=TEST_WINDOW[0]
         Start date for the strategy backtest.
     end : dt.datetime, default=TEST_WINDOW[1]
@@ -201,7 +209,7 @@ def target_volatility(
     predictor : pd.Series | None, default=None
         Series of predicted volatility estimates (in percentage points).
         If None, uses the default ridgeVol model predictions from
-        'src/vol_target/ridgeVol.csv'.
+        'src/vol/ridgeVol.csv'.
 
     Returns
     -------
@@ -239,7 +247,7 @@ def target_volatility(
     # Default predictor is our ridgeVol model
     if predictor is None:
         predictor = pd.read_csv(
-            ROOT / 'src' / 'vol_target' / 'ridgeVol.csv',
+            ROOT / 'src' / 'vol' / 'ridgeVol.csv',
             parse_dates=['date'],
             index_col=0
         )['predicted_vol']
@@ -259,7 +267,7 @@ def target_volatility(
         logger.info(f"Adjusted start date to {start} due to leverage data.")
 
     # Apply the leverage
-    strategy = apply_leverage(leverage)
+    strategy = apply_leverage(leverage, returns=returns, rf=rf)
 
     return strategy
 
