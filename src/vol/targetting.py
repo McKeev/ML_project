@@ -13,6 +13,7 @@ import pandas as pd
 from src.utils import (
     CompareStrategies,
     setup_logger,
+    check_index_alignment,
     DATA_RAW,
     TEST_WINDOW,
     ROOT,
@@ -45,10 +46,8 @@ def infer_leverage(
     pd.Series
         Series of leverage values.
     """
-
-    # Check if indexes align
-    if not prediction.index.equals(target.index):
-        raise ValueError("Indexes of prediction and target must align.")
+    # Check indexes are aligned
+    check_index_alignment(prediction, target)
 
     # Calculate the leverage
     leverage = (target / prediction).clip(lower=0)

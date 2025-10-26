@@ -15,6 +15,7 @@ import pandas as pd
 import polars as pl
 # Local Imports
 import src.utils as utils
+from src.vol import target_volatility
 
 # Set up logger
 logger = utils.setup_logger(__name__)
@@ -292,6 +293,7 @@ def features_df() -> pd.DataFrame:
 # =============================== MAIN =======================================
 # ----------------------------------------------------------------------------
 if __name__ == '__main__':
+    import matplotlib.pyplot as plt
 
     # Example 1: Get features
     print("=" * 80)
@@ -316,3 +318,18 @@ if __name__ == '__main__':
     except FileNotFoundError as e:
         print(f"\n⚠️  {e}")
         print("Run building.ipynb to train the model first.")
+
+    regimes_test = regimes.loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1]]
+
+    regimes_test.to_csv('regimes.csv')
+
+    results = target_volatility(regimes_test['vol_target'])
+    comp = utils.CompareStrategies(
+        results['underlying_returns'],
+        results['net_returns'],
+        'SPY',
+        'Regime'
+    )
+    print(comp.performance_table())
+    comp.cumret_vol()
+    plt.show()

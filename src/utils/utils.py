@@ -138,3 +138,56 @@ def get_common_date_range(df: pl.DataFrame | pl.LazyFrame) -> tuple:
     )
 
     return (latest_start, earliest_end)
+
+
+def check_index_alignment(prediction: pd.Series,
+                          target: pd.Series,
+                          normalize: bool = True,
+                          name: str = "check_index_alignment") -> None:
+    """
+    Ensure that two Series have identical indexes.
+
+    Parameters
+    ----------
+    prediction : pd.Series
+        First series (typically model predictions).
+    target : pd.Series
+        Second series (typically true or target values).
+    normalize : bool, default True
+        If True, standardizes datetime index dtypes to datetime64[ns] and
+        removes index names before comparison.
+    name : str, default "check_index_alignment"
+        Optional label for clearer error messages.
+
+    Raises
+    ------
+    ValueError
+        If the Series indexes differ in values, dtype, or metadata
+        after optional normalization.
+    """
+
+    pred_idx = prediction.index
+    targ_idx = target.index
+
+    if normalize:
+        pred_idx = pd.to_datetime(pred_idx, errors="ignore").rename(None)
+        targ_idx = pd.to_datetime(targ_idx, errors="ignore").rename(None)
+
+        if (
+            pd.api.types.is_datetime64_any_dtype(pred_idx)
+            and pd.api.types.is_datetime64_any_dtype(targ_idx)
+        ):
+            pred_idx = pred_idx.astype("datetime64[ns]")
+            targ_idx = targ_idx.astype("datetime64[ns]")
+
+    if not pred_idx.equals(targ_idx):
+        missing_in_pred = targ_idx.difference(pred_idx)
+        missing_in_targ = pred_idx.difference(targ_idx)
+        raise ValueError(
+            f"[{name}] Indexes must align.\n"
+            f"Missing in prediction: {missing_in_pred.to_list()[:5]}...\n"
+            f"Missing in target: {missing_in_targ.to_list()[:5]}...\n"
+            "Prediction index dtype/name: "
+            f"{pred_idx.dtype} / {pred_idx.name}\n"
+            f"Target index dtype/name: {targ_idx.dtype} / {targ_idx.name}"
+        )
