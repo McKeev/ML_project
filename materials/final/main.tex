@@ -199,23 +199,25 @@ Refinitiv & 2Y, 5Y, 10Y Mid Yields (Jan 2003 -- Sep 2025) \\
 \label{tab:data_sources}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[h]
 \centering
-\begin{tabular}{@{} l p{7cm} l @{}} 
+\begin{tabular}{@{} l l l @{}} 
 \toprule
 \textbf{Feature} & \textbf{Description} & \textbf{Model Used} \\
 \midrule
-GARCH\_1D    & Daily GARCH volatility estimate, capturing recent volatility clustering. & Ridge, GARCH \\
-GARCH\_1W    & Weekly GARCH volatility forecast for medium-term risk assessment. & Ridge \\
-LOG\_VOLUME  & Log of SPY trading volume, proxy for market activity and liquidity. & Ridge \\
-VIX          & CBOE Volatility Index (implied volatility, “fear gauge”). & Ridge \\
-FOMC         & Binary feature indicating week before the Federal Reserve meeting. & Ridge \\
-EARNINGS     & Binary feature for S\&P 500 quarterly earnings announcement week. & Ridge \\
+GARCH\_1D     & Daily GARCH volatility (volatility clustering).          & Ridge, GARCH \\
+GARCH\_1W     & Weekly GARCH volatility (medium-term risk).              & Ridge \\
+LOG\_VOLUME   & SPY trading volume (market activity).                    & Ridge \\
+VIX           & CBOE Volatility Index (“fear gauge”).                    & Ridge \\
+FOMC          & Fed policy event week (binary).                          & Ridge \\
+EARNINGS      & S\&P 500 quarterly earnings week (binary).               & Ridge \\
 \bottomrule
 \end{tabular}
-\caption{Feature list and model usage.}
+\caption{Feature list with brief description and model use.}
 \label{tab:feature_list}
 \end{table}
+
+
 
 
 
