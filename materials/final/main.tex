@@ -10,12 +10,16 @@
 \usepackage{setspace}
 \onehalfspacing  % 1.5 line spacing
 \usepackage{parskip}
+\usepackage{float}
 
 % Packages for graphics and figures
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{caption}
 \usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+
 
 % APA 7 caption formatting - italicized captions
 \captionsetup{
@@ -161,11 +165,8 @@ You can create tables like this (and refer to them like this \tabref{tab:test}):
 
 % ==================== ACTUAL DOCUMENT ====================
 \newpage
-
-
 \section{Introduction}
 \label{sec:introduction}
-
 
 Conventional volatility trading strategies leverage frameworks that focus and target a fixed annualized volatility. 
 Position sizes are scaled as the ratio of 10 percent forecasted volatility which is derived from models like GARCH(1,1). 
@@ -178,6 +179,44 @@ Different assets and market conditions hold different volatilities which can aff
 By adapting Carver's framework of volatility targeting with respect to market regimes, our strategy utilizes concepts like regression techniques and machine learning models
 to relax the the fixed 10 percent target and apply a dynamic volatility trading strategy that improves the risk-adjusted returns, measured by a higher sharpe ratio.
 Our focus is to implement the strategy on the S\&P 500, using the SPY ETF as the main asset.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{} l >{\raggedright\arraybackslash}p{10cm} @{}}
+\toprule
+\textbf{Source} & \textbf{Data Set and Description} \\
+\midrule
+Bloomberg and Yahoo Finance & SPY ETF Price \& Volume Series (Jan 1990 -- Sep 2025) \\
+Bloomberg & VIX (Dec 2002 -- Sep 2025) \\
+FRED & Effective Federal Funds Rate (Jan 2000 -- Sep 2025) \\
+Federal Reserve & FOMC Meeting Dates (Jan 2003 -- Sep 2025) \\
+FRED & MacroBus EMV Tracker (Jan 1985 -- Sep 2025) \\
+FRED & US High Yield Index \\
+Refinitiv & 2Y, 5Y, 10Y Mid Yields (Jan 2003 -- Sep 2025) \\
+\bottomrule
+\end{tabular}
+\caption{Data sources and descriptions.}
+\label{tab:data_sources}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{} l p{7cm} l @{}} 
+\toprule
+\textbf{Feature} & \textbf{Description} & \textbf{Model Used} \\
+\midrule
+GARCH\_1D    & Daily GARCH volatility estimate, capturing recent volatility clustering. & Ridge, GARCH \\
+GARCH\_1W    & Weekly GARCH volatility forecast for medium-term risk assessment. & Ridge \\
+LOG\_VOLUME  & Log of SPY trading volume, proxy for market activity and liquidity. & Ridge \\
+VIX          & CBOE Volatility Index (implied volatility, “fear gauge”). & Ridge \\
+FOMC         & Binary feature indicating week before the Federal Reserve meeting. & Ridge \\
+EARNINGS     & Binary feature for S\&P 500 quarterly earnings announcement week. & Ridge \\
+\bottomrule
+\end{tabular}
+\caption{Feature list and model usage.}
+\label{tab:feature_list}
+\end{table}
+
 
 
 
