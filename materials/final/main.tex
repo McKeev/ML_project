@@ -166,7 +166,20 @@ You can create tables like this (and refer to them like this \tabref{tab:test}):
 \section{Introduction}
 \label{sec:introduction}
 
-We'll write the introduction here.
+
+Conventional volatility trading strategies leverage frameworks that focus and target a fixed annualized volatility. 
+Position sizes are scaled as the ratio of 10 percent forecasted volatility which is derived from models like GARCH(1,1). 
+Although this approach standardizes risk, it has certain limitations such as regime insensitivity where it assumes the risk-return as constant. 
+However in practice, during periods of bear and bull run this assumption breaks down \parencite{carver2015systematic}.During low or high volatility, 
+there might be over or underutilization of capital that misses out on trends as a static target would not capitalize the insights and adjust the target volatility.
+The fixed volatility target of 10 percent does not exploit benefits in a dynamic sense, particularly during shifts in correlations or volatility clustering. 
+Different assets and market conditions hold different volatilities which can affect the exposure based on an asset’s volatility characteristics \parencite{efficiently_inefficient}.
+
+The objective of our strategy is therefore to utilize concepts such as regression techniques and machine learning models to relax the fixed 10 percent target and 
+implement a dynamic volatility trading strategy that improves the returns and risk-adjusted returns, measured by a higher sharpe ratio.
+Our focus is to implement the strategy on the S\&P 500, using the SPY ETF as the main asset.
+
+
 
 \section{Volatility Prediction}
 \label{sec:volatility}
