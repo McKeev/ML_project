@@ -12,8 +12,10 @@ Description:
 
 
 # First Party Imports
+import datetime as dt
 # Third Party Imports
 import pandas as pd
+import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 from hmmlearn import hmm
@@ -636,6 +638,44 @@ class HMMRegimePredictor:
 # ============================= FUNCTIONS ====================================
 # ----------------------------------------------------------------------------
 
+
+def plot_with_regime(
+    vol_results: pd.DataFrame,
+    backtest: utils.CompareStrategies
+):
+    """
+    Plot feature over time with regime shading.
+
+    Parameters
+    ----------
+    vol_results : pd.DataFrame
+        DataFrame with regime predictions and feature to plot.
+    backtest : utils.CompareStrategies
+        Backtest object for performance comparison.
+    """
+
+    fig = backtest.cumret_vol()
+    ax = fig.axes[0]  # Use the cumulative return axis
+
+    # Get the risk off areas
+    risk_off = vol_results[vol_results['Signal'] == 'RISK_OFF'].index
+    risk_off_periods = [
+        (start, start + dt.timedelta(days=6), 'red') for start in risk_off
+    ]
+    # Get the risk on areas
+    risk_on = vol_results[vol_results['Signal'] == 'RISK_ON'].index
+    risk_on_periods = [
+        (start, start + dt.timedelta(days=6), 'green') for start in risk_on
+    ]
+
+    to_colour = risk_off_periods + risk_on_periods
+
+    for start, end, color in to_colour:
+        ax.axvspan(start, end, color=color, alpha=0.1)
+
+    plt.show()
+
+
 # ----------------------------------------------------------------------------
 # =============================== MAIN =======================================
 # ----------------------------------------------------------------------------
@@ -670,3 +710,5 @@ if __name__ == '__main__':
         .loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1], 'Vol_Target']
     )
     print(comp.performance_table())
+
+    plot_with_regime(vol_results, backtest=comp)
