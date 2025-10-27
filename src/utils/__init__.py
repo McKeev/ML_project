@@ -10,6 +10,7 @@ from .utils import (
     MEAN_RF,                    # Mean risk-free rate over test window
     join_all,
     get_common_date_range,
+    check_index_alignment
 )
 from .logger import setup_logger
 from .analytics import CompareStrategies, performance, cumret
@@ -24,6 +25,7 @@ __all__ = [
     'MEAN_RF',
     'join_all',
     'get_common_date_range',
+    'check_index_alignment',
     'setup_logger',
     'CompareStrategies',
     'performance',

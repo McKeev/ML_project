@@ -13,6 +13,7 @@ import pandas as pd
 from src.utils import (
     CompareStrategies,
     setup_logger,
+    check_index_alignment,
     DATA_RAW,
     TEST_WINDOW,
     ROOT,
@@ -45,10 +46,8 @@ def infer_leverage(
     pd.Series
         Series of leverage values.
     """
-
-    # Check if indexes align
-    if not prediction.index.equals(target.index):
-        raise ValueError("Indexes of prediction and target must align.")
+    # Check indexes are aligned
+    check_index_alignment(prediction, target)
 
     # Calculate the leverage
     leverage = (target / prediction).clip(lower=0)
@@ -294,6 +293,60 @@ def target_volatility(
     )
 
     return strategy
+
+
+def backtest_target(
+    vol_target: float | pd.Series = 10.0,
+    returns: pd.Series | None = None,
+    rf: pd.Series | None = None,
+    start: dt.datetime = TEST_WINDOW[0],
+    end: dt.datetime = TEST_WINDOW[1],
+    predictor: pd.Series | None = None,
+    verbose: bool = True,
+) -> CompareStrategies:
+    """
+    Backtest a target volatility strategy.
+
+    Parameters
+    ----------
+    vol_target : float or pd.Series, optional
+        Target volatility in percentage (e.g., 10.0 for 10% annualized).
+        Default is 10.0.
+    returns : pd.Series, optional
+        Underlying asset returns in percentage. If None, uses SPY returns.
+    rf : pd.Series, optional
+        Risk-free rate series in percentage. If None, uses default RF.
+    start : datetime, optional
+        Start date for backtest. Default is start of TEST_WINDOW.
+    end : datetime, optional
+        End date for backtest. Default is end of TEST_WINDOW.
+    predictor : pd.Series, optional
+        Volatility predictor series. If None, uses default ridgeVol predictor.
+    verbose : bool, optional
+        If True, enables verbose logging. Default is True.
+
+    Returns
+    -------
+    CompareStrategies
+        Object containing comparison results between strategy and underlying.
+    """
+    # Call the target_volatility function from vol module
+    df = target_volatility(
+        vol_target=vol_target,
+        returns=returns,
+        rf=rf,
+        start=start,
+        end=end,
+        predictor=predictor,
+        verbose=verbose
+    )
+    comp = CompareStrategies(
+        strat1_returns=df['underlying_returns'],
+        strat2_returns=df['net_returns'],
+        strat1_name='Underlying Asset',
+        strat2_name='Strategy'
+    )
+    return comp
 
 
 if __name__ == "__main__":
