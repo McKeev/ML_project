@@ -301,11 +301,13 @@ class HMMRegimePredictor:
         actual_regimes = self.hmm_model.predict(test_X_scaled)
 
         # Create results DataFrame
-        results_df = pd.DataFrame({
-            'Date': test_dates,
-            'Actual_Regime': actual_regimes,
-            'Predicted_Regime': predictions,
-        })
+        results_df = pd.DataFrame(
+            index=pd.to_datetime(test_dates),
+            data={
+                'Actual_Regime': actual_regimes,
+                'Predicted_Regime': predictions,
+            }
+        )
 
         # Add probabilities
         prob_array = np.array(probabilities)
@@ -425,7 +427,7 @@ class HMMRegimePredictor:
 
 def integrate_with_vol_target(
     results_df,
-    base_vol_target=0.10,
+    base_vol_target=10,
     regime_rankings=None
 ):
     """
@@ -531,17 +533,14 @@ if __name__ == '__main__':
 
     vol_results = integrate_with_vol_target(
         results,
-        base_vol_target=0.10,  # 10% base vol target
+        base_vol_target=10,  # 10% base vol target
         regime_rankings=custom_rankings
     )
 
     vol_results.to_csv(_DIR_ / 'regimes.csv')
 
-    vol_results['Date'] = pd.to_datetime(vol_results['Date'])
-    vol_results.set_index('Date', inplace=True)
-
     comp = backtest_target(
         vol_results
-        .loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1], 'Vol_Target'] * 100
+        .loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1], 'Vol_Target']
     )
     print(comp.performance_table())
