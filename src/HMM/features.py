@@ -1,9 +1,9 @@
 """
-File Name: main.py
+File Name: features.py
 Author: Cedric McKeever
 Date: 2025-10-20
 Description:
-    Main file for Hidden Markov Model (HMM) implementation.
+    Main file to create and process features for the HMM.
 """
 
 # ----------------------------------------------------------------------------
@@ -32,7 +32,10 @@ logger = utils.setup_logger(__name__)
 # ----------------------------------------------------------------------------
 
 
-def features_df() -> pd.DataFrame:
+def features_df(
+    include: list[str] | None = None,
+    exclude: list[str] | None = None,
+) -> pd.DataFrame:
     """
     Create a DataFrame containing features for the HMM.
 
@@ -49,12 +52,44 @@ def features_df() -> pd.DataFrame:
     All data is resampled to weekly frequency (Friday close), forward-filled,
     and filtered to the common date range where all features have data.
 
+    Parameters
+    ----------
+    include : list[str] | str | None, optional
+        Features to include. If None, includes all available features.
+        Default is None.
+    exclude : list[str] | str | None, optional
+        Features to exclude. If None, excludes no features.
+
     Returns
     -------
     pd.DataFrame
         DataFrame with Date index (weekly, Fridays) and float columns for
         each feature. Date range: earliest complete data to end of test window.
     """
+    # Standardize parameters
+    if isinstance(include, str):
+        include = [include]
+    if isinstance(exclude, str):
+        exclude = [exclude]
+
+    all_features = [
+        'VIX',
+        'SLOPE_2Y_10Y',
+        'MACROBUS',
+        'HY_SPREAD',
+        'LRET',
+        'DIST_MA3m',
+        'DIST_MA1y'
+    ]
+
+    if include is None and exclude is None:
+        include = all_features
+    elif include is None and exclude is not None:
+        include = [feat for feat in all_features if feat not in exclude]
+    elif include is not None and exclude is None:
+        pass
+    else:
+        raise ValueError("Only one of 'include' or 'exclude' should be set.")
 
     features = []
 
@@ -134,6 +169,7 @@ def features_df() -> pd.DataFrame:
         .filter(
             pl.col('Date').is_between(sdate, utils.TEST_WINDOW[-1])
         )
+        .select(['Date'] + include)
     ).collect()
 
     # --------- Data checks ---------
@@ -167,12 +203,19 @@ def features_df() -> pd.DataFrame:
 # =============================== MAIN =======================================
 # ----------------------------------------------------------------------------
 if __name__ == '__main__':
+
     import matplotlib.pyplot as plt
-    results = features_df()
-    print(results)
-
-    for col in results.columns:
-        results[col].plot(title=col)
-        plt.show()
-
-    print(results)
+    import seaborn as sns
+    features = features_df(
+        include=['VIX', 'SLOPE_2Y_10Y', 'LRET', 'DIST_MA3m', 'DIST_MA1y']
+    )
+    print(features.head())
+    sns.heatmap(
+        features.corr(),
+        annot=True,
+        fmt=".2f",
+        cmap='coolwarm',
+        center=0
+    )
+    plt.title('Feature Correlation Matrix')
+    plt.show()
