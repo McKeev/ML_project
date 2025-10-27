@@ -19,7 +19,7 @@ from sklearn.preprocessing import StandardScaler
 from hmmlearn import hmm
 from sklearn.metrics import accuracy_score, confusion_matrix
 # Local Imports
-from src.HMM.main import features_df
+from src.HMM.features import features_df
 from src.vol import backtest_target
 import src.utils as utils
 
