@@ -135,6 +135,7 @@ class HMMRegimePredictor:
 
         # Feature columns - all available features
         self.feature_cols = list(df.columns)
+        logger.info(f"Using features: {self.feature_cols}")
 
         # Split by date
         train_df = df[df.index < test_start_date].copy()
@@ -655,7 +656,6 @@ def plot_with_regime(
     """
 
     fig = backtest.cumret_vol()
-    ax = fig.axes[0]  # Use the cumulative return axis
 
     # Get the risk off areas
     risk_off = vol_results[vol_results['Signal'] == 'RISK_OFF'].index
@@ -670,8 +670,9 @@ def plot_with_regime(
 
     to_colour = risk_off_periods + risk_on_periods
 
-    for start, end, color in to_colour:
-        ax.axvspan(start, end, color=color, alpha=0.1)
+    for ax in fig.axes:
+        for start, end, color in to_colour:
+            ax.axvspan(start, end, color=color, alpha=0.2)
 
     plt.show()
 
@@ -682,10 +683,18 @@ def plot_with_regime(
 
 
 if __name__ == '__main__':
-    # EXAMPLE USAGE
+
+    # -------------------------- EXAMPLE USAGE --------------------------------
+
+    # 2, ['VIX_CHG', 'HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m'] -> SR 70
+    # 2, ['HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m'] -> SR 72
+    # 2, ['HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m', 'RSI', 'VOLUME'] SR 70
+
+    # CURRENT BEST #############
+    # 3, ['HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME'] SR 71
 
     example_df = features_df(
-        exclude=['MACROBUS', 'HY_SPREAD', 'DIST_MA1y']
+        ['HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME']
     )
 
     # Initialize HMM predictor
@@ -702,8 +711,6 @@ if __name__ == '__main__':
         base_vol_target=10,
         # rank_by='LRET',
     )
-
-    # vol_results.to_csv(_DIR_ / 'regimes.csv')
 
     comp = backtest_target(
         vol_results

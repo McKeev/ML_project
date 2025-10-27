@@ -42,12 +42,16 @@ def features_df(
     Combines multiple data sources into a single weekly DataFrame with
     the following features:
     - VIX: CBOE Volatility Index
+    - VIX_CHG: Change in VIX (ratio)
     - SLOPE_2Y_10Y: Treasury yield curve slope (10Y - 2Y)
     - MACROBUS: Equity Market Volatility - Macro Uncertainty Index
     - HY_SPREAD: BofA US High Yield Option-Adjusted Spread
     - LRET: SPY weekly log returns
+    - RealVol: SPY realized volatility
+    - VOLUME: SPY log change in volume
     - DIST_MA3m: Distance from 3-month moving average (%)
     - DIST_MA1y: Distance from 1-year moving average (%)
+    - RSI: Relative Strength Index (5-period)
 
     All data is resampled to weekly frequency (Friday close), forward-filled,
     and filtered to the common date range where all features have data.
@@ -74,12 +78,16 @@ def features_df(
 
     all_features = [
         'VIX',
+        'VIX_CHG',
         'SLOPE_2Y_10Y',
         'MACROBUS',
         'HY_SPREAD',
         'LRET',
+        'RealVol',
+        'VOLUME',
         'DIST_MA3m',
-        'DIST_MA1y'
+        'DIST_MA1y',
+        'RSI'
     ]
 
     if include is None and exclude is None:
@@ -139,10 +147,31 @@ def features_df(
         .select(
             pl.col('Date'),
             pl.col('SPY_LRET_1W').alias('LRET'),
+            pl.col('SPY_VOL_1W').alias('RealVol'),
             pl.col('DIST_MA3m'),
-            pl.col('DIST_MA1y')
+            pl.col('DIST_MA1y'),
         )
         .drop_nulls()
+    )
+
+    features.append(
+        pl.scan_csv(
+            utils.DATA_CLEAN / 'spy_features.csv', try_parse_dates=True
+        )
+        .select(
+            pl.col('date').alias('Date'),
+            pl.col('lchg_volume_spy').alias('VOLUME')
+        )
+    )
+
+    features.append(
+        pl.scan_csv(
+            utils.DATA_CLEAN / 'spy_technical.csv', try_parse_dates=True
+        )
+        .select(
+            pl.col('Date').cast(pl.Date).alias('Date'),
+            pl.col('RSI_5').alias('RSI'),
+        )
     )
 
     # Merge all features to one df
@@ -153,9 +182,6 @@ def features_df(
 
     df = (
         df
-        .with_columns(
-            pl.all().fill_null(strategy='forward')  # FFill
-        )
         # Make it end of week data (FRI corresponds to weekly close)
         .group_by_dynamic(
             'Date',
@@ -169,7 +195,12 @@ def features_df(
         .filter(
             pl.col('Date').is_between(sdate, utils.TEST_WINDOW[-1])
         )
+        # Get change in VIX
+        .with_columns(
+            (pl.col('VIX') / pl.col('VIX').shift(1)).alias('VIX_CHG')
+        )
         .select(['Date'] + include)
+        .with_columns(pl.all().fill_null(strategy='forward'))  # FFill
     ).collect()
 
     # --------- Data checks ---------
