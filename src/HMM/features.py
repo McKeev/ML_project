@@ -206,9 +206,7 @@ if __name__ == '__main__':
 
     import matplotlib.pyplot as plt
     import seaborn as sns
-    features = features_df(
-        include=['VIX', 'SLOPE_2Y_10Y', 'LRET', 'DIST_MA3m', 'DIST_MA1y']
-    )
+    features = features_df()
     print(features.head())
     sns.heatmap(
         features.corr(),
