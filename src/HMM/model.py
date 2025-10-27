@@ -44,6 +44,36 @@ class HMMRegimePredictor:
     """
     Hidden Markov Model for regime prediction with strict no-leakage design.
     Uses HMM to discover latent market regimes and predict next week's regime.
+
+    Attributes
+    ----------
+    n_regimes : int
+        Number of hidden states (regimes)
+    covariance_type : str
+        'full', 'diag', 'spherical', or 'tied'
+    scaler : StandardScaler
+        Scaler for feature normalization
+    hmm_model : hmm.GaussianHMM
+        Fitted HMM model
+    feature_cols : list[str]
+        List of feature column names
+    regime_characteristics : dict
+        Characteristics of each discovered regime. See _analyze_regimes() for
+        details. Structure:
+        {regime_id: {feature_name: {'mean': value, 'std': value}, ...}, ...}
+    train_X : np.ndarray
+        Training feature data
+    train_X_scaled : np.ndarray
+        Scaled training feature data
+    test_X : np.ndarray
+        Testing feature data
+    train_dates : pd.DatetimeIndex
+        Training data dates
+    test_dates : pd.DatetimeIndex
+        Testing data dates
+    train_regimes : pd.DataFrame
+        DataFrame indexed by training dates with features and their
+        corresponding decoded regimes.
     """
 
     def __init__(self, n_regimes: int = 3, covariance_type: str = 'full'):
@@ -61,17 +91,34 @@ class HMMRegimePredictor:
         self.hmm_model = None
         self.feature_cols = None
         self.regime_characteristics = None
+        self.train_X = None
+        self.train_X_scaled = None
+        self.test_X = None
+        self.train_dates = None
+        self.test_dates = None
 
     def prepare_data(self, df, test_start_date=utils.TEST_WINDOW[0]):
         """
         Prepare train/test sets maintaining temporal order.
 
-        Args:
-            df: DataFrame with features (indexed by Date)
-            test_start_date: Start date for test set
+        Stores train/test splits as instance attributes for use in subsequent
+        methods.
 
-        Returns:
-            train_X, test_X, train_dates, test_dates
+        Parameters
+        ----------
+        df : pd.DataFrame
+            DataFrame with features (indexed by Date)
+        test_start_date : datetime, optional
+            Start date for test set. Default is TEST_WINDOW[0].
+
+        Notes
+        -----
+        Sets the following instance attributes:
+            - train_X : ndarray, shape (n_train, n_features)
+            - test_X : ndarray, shape (n_test, n_features)
+            - train_dates : pd.DatetimeIndex
+            - test_dates : pd.DatetimeIndex
+            - feature_cols : list of str
         """
         df = df.copy()
 
@@ -109,20 +156,39 @@ class HMMRegimePredictor:
                 test_X, columns=self.feature_cols
             ).fillna(method='ffill').fillna(0).values
 
-        return train_X, test_X, train_dates, test_dates
+        self.train_X, self.test_X, self.train_dates, self.test_dates = (
+            train_X, test_X, train_dates, test_dates
+        )
 
-    def fit(self, train_X, train_dates, n_iter=100, random_restarts=10):
+    def fit(self, n_iter=100, random_restarts=10):
         """
         Fit HMM on training data only.
 
-        Args:
-            train_X: Training features
-            train_dates: Training dates (for display)
-            n_iter: Max iterations for EM algorithm
-            random_restarts: Number of random initializations (pick best)
+        Uses train_X and train_dates stored from prepare_data().
+
+        Parameters
+        ----------
+        n_iter : int, optional
+            Max iterations for EM algorithm. Default is 100.
+        random_restarts : int, optional
+            Number of random initializations (pick best). Default is 10.
+
+        Returns
+        -------
+        self : HMMRegimePredictor
+            Returns self for method chaining.
+
+        Raises
+        ------
+        ValueError
+            If all HMM fitting attempts fail.
         """
+        if self.train_X is None or self.train_dates is None:
+            raise ValueError(
+                "Training data not prepared. Please run prepare_data() first."
+            )
         # Scale features using training data only
-        train_X_scaled = self.scaler.fit_transform(train_X)
+        self.train_X_scaled = self.scaler.fit_transform(self.train_X)
 
         logger.info(f"Fitting Gaussian HMM with {self.n_regimes} regimes...")
         logger.debug(
@@ -143,8 +209,8 @@ class HMMRegimePredictor:
             )
 
             try:
-                model.fit(train_X_scaled)
-                score = model.score(train_X_scaled)
+                model.fit(self.train_X_scaled)
+                score = model.score(self.train_X_scaled)
 
                 if score > best_score:
                     best_score = score
@@ -161,17 +227,31 @@ class HMMRegimePredictor:
         logger.info(f"Best model log-likelihood: {best_score:.2f}")
 
         # Decode training regimes to understand characteristics
-        train_regimes = self.hmm_model.predict(train_X_scaled)
-        self._analyze_regimes(train_X, train_regimes, train_dates)
+        train_regimes = self.hmm_model.predict(self.train_X_scaled)
+
+        # Create train regimes DataFrame
+        train_regimes_df = pd.DataFrame(
+            self.train_X, columns=self.feature_cols, index=self.train_dates
+        )
+        train_regimes_df['Regime'] = train_regimes
+        self.train_regimes = train_regimes_df
+
+        self._analyze_regimes()
 
         return self
 
-    def _analyze_regimes(self, X, regimes, dates):
+    def _analyze_regimes(self):
         """
         Analyze characteristics of discovered regimes in training data.
         """
-        df = pd.DataFrame(X, columns=self.feature_cols, index=dates)
-        df['Regime'] = regimes
+        if self.train_regimes is None:
+            logger.error(
+                "No training regimes data available for analysis. "
+                "Please run fit() first."
+            )
+            return
+        else:
+            df = self.train_regimes
 
         print("\n" + "="*70)
         print("REGIME CHARACTERISTICS (Training Set)")
@@ -253,17 +333,22 @@ class HMMRegimePredictor:
         else:
             return np.argmax(next_state_probs)
 
-    def backtest(self, test_X, test_dates):
+    def backtest(self):
         """
         Walk-forward backtest: predict each week using only past information.
-        This ensures no look-ahead bias.
 
-        Args:
-            test_X: Test features
-            test_dates: Test dates
+        This ensures no look-ahead bias. Uses test_X and test_dates stored
+        from prepare_data().
 
-        Returns:
-            DataFrame with predictions and probabilities
+        Returns
+        -------
+        results_df : pd.DataFrame
+            DataFrame with predictions and probabilities. Columns include:
+            - Actual_Regime : int
+            - Predicted_Regime : int
+            - Prob_Regime_{i} : float for each regime
+            - Predicted_Next_Week : int
+            - Target_Next_Week : int
         """
 
         logger.info("CONDUCTING WALK-FORWARD BACKTEST (No Look-Ahead Bias)")
@@ -273,18 +358,18 @@ class HMMRegimePredictor:
 
         # We need some initial history to make predictions
         # Use last N weeks of training data as warm-up
-        warmup_size = min(52, len(test_X))  # Use up to 1 year of history
+        warmup_size = min(52, len(self.test_X))  # Use up to 1 year of history
 
-        for i in range(len(test_X)):
+        for i in range(len(self.test_X)):
             # For each week, use data up to (but not including) current week
             if i == 0:
                 # First prediction: can't use test data, only training history
                 # In practice, you'd pass the last few training observations
                 # For now, we'll just use the first test observation
-                history = test_X[0:1]
+                history = self.test_X[0:1]
             else:
                 # Use all previous test observations
-                history = test_X[:i]
+                history = self.test_X[:i]
 
             # Predict next regime
             next_probs = self.predict_next_regime(history, return_probs=True)
@@ -294,15 +379,15 @@ class HMMRegimePredictor:
             probabilities.append(next_probs)
 
             if (i + 1) % 52 == 0:
-                logger.info(f"Processed {i+1}/{len(test_X)} weeks...")
+                logger.info(f"Processed {i+1}/{len(self.test_X)} weeks...")
 
         # Get actual regimes from test set (for evaluation)
-        test_X_scaled = self.scaler.transform(test_X)
+        test_X_scaled = self.scaler.transform(self.test_X)
         actual_regimes = self.hmm_model.predict(test_X_scaled)
 
         # Create results DataFrame
         results_df = pd.DataFrame(
-            index=pd.to_datetime(test_dates),
+            index=pd.to_datetime(self.test_dates),
             data={
                 'Actual_Regime': actual_regimes,
                 'Predicted_Regime': predictions,
@@ -507,18 +592,16 @@ if __name__ == '__main__':
     ]]
 
     # Initialize HMM predictor
-    predictor = HMMRegimePredictor(n_regimes=3, covariance_type='full')
+    model = HMMRegimePredictor(n_regimes=3, covariance_type='full')
 
     # Prepare data
-    train_X, test_X, train_dates, test_dates = predictor.prepare_data(
-        example_df
-    )
+    model.prepare_data(example_df)
 
     # Fit HMM on training data
-    predictor.fit(train_X, train_dates, n_iter=100, random_restarts=5)
+    model.fit(n_iter=100, random_restarts=5)
 
     # Walk-forward backtest
-    results = predictor.backtest(test_X, test_dates)
+    results = model.backtest()
 
     # TARGET VOLATILITIES
 
