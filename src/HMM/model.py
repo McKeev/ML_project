@@ -17,7 +17,6 @@ import pandas as pd
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 from hmmlearn import hmm
-from sklearn.metrics import accuracy_score, confusion_matrix
 # Local Imports
 from src.HMM.features import features_df
 from src.vol import backtest_target
@@ -57,10 +56,6 @@ class HMMRegimePredictor:
         Fitted HMM model
     feature_cols : list[str]
         List of feature column names
-    regime_characteristics : dict
-        Characteristics of each discovered regime. See _analyze_regimes() for
-        details. Structure:
-        {regime_id: {feature_name: {'mean': value, 'std': value}, ...}, ...}
     train_X : np.ndarray
         Training feature data
     train_X_scaled : np.ndarray
@@ -74,6 +69,14 @@ class HMMRegimePredictor:
     train_regimes : pd.DataFrame
         DataFrame indexed by training dates with features and their
         corresponding decoded regimes.
+    regime_characteristics : dict
+        Characteristics of each discovered regime. See _analyze_regimes() for
+        details. Structure:
+        {regime_id: {feature_name: {'mean': value, 'std': value}, ...}, ...}
+    regime_multipliers : dict
+        Dictionary mapping regime IDs to respective multipliers.
+        e.g., {0: 1.5, 1: 1, 2: 0.5} means regime 0 is most attractive (as it
+        takes the most risk).
     """
 
     def __init__(self, n_regimes: int = 3, covariance_type: str = 'full'):
@@ -90,12 +93,13 @@ class HMMRegimePredictor:
         self.scaler = StandardScaler()
         self.hmm_model = None
         self.feature_cols = None
-        self.regime_characteristics = None
         self.train_X = None
         self.train_X_scaled = None
         self.test_X = None
         self.train_dates = None
         self.test_dates = None
+        self.train_regimes = None
+        self.regime_characteristics = None
 
     def prepare_data(self, df, test_start_date=utils.TEST_WINDOW[0]):
         """
@@ -110,6 +114,11 @@ class HMMRegimePredictor:
             DataFrame with features (indexed by Date)
         test_start_date : datetime, optional
             Start date for test set. Default is TEST_WINDOW[0].
+
+        Returns
+        -------
+        self : HMMRegimePredictor
+            Returns self for method chaining.
 
         Notes
         -----
@@ -160,7 +169,9 @@ class HMMRegimePredictor:
             train_X, test_X, train_dates, test_dates
         )
 
-    def fit(self, n_iter=100, random_restarts=10):
+        return self
+
+    def fit(self, n_iter=100, random_restarts=5):
         """
         Fit HMM on training data only.
 
@@ -236,11 +247,11 @@ class HMMRegimePredictor:
         train_regimes_df['Regime'] = train_regimes
         self.train_regimes = train_regimes_df
 
-        self._analyze_regimes()
+        self.analyze_regimes(verbose=False)
 
         return self
 
-    def _analyze_regimes(self):
+    def analyze_regimes(self, verbose: bool = True):
         """
         Analyze characteristics of discovered regimes in training data.
         """
@@ -253,9 +264,10 @@ class HMMRegimePredictor:
         else:
             df = self.train_regimes
 
-        print("\n" + "="*70)
-        print("REGIME CHARACTERISTICS (Training Set)")
-        print("="*70)
+        if verbose:
+            print("\n" + "="*70)
+            print("REGIME CHARACTERISTICS (Training Set)")
+            print("="*70)
 
         self.regime_characteristics = {}
 
@@ -263,43 +275,49 @@ class HMMRegimePredictor:
             regime_data = df[df['Regime'] == regime]
             pct = len(regime_data) / len(df) * 100
 
-            print(
-                f"\nRegime {regime} ({pct:.1f}% of training data, "
-                f"n={len(regime_data)}):"
-            )
-            print("-" * 70)
+            if verbose:
+                print(
+                    f"\nRegime {regime} ({pct:.1f}% of training data, "
+                    f"n={len(regime_data)}):"
+                )
+                print("-" * 70)
 
             characteristics = {}
             for col in self.feature_cols:
                 mean_val = regime_data[col].mean()
                 std_val = regime_data[col].std()
                 characteristics[col] = {'mean': mean_val, 'std': std_val}
-                print(f"  {col:15s}: mean={mean_val:7.3f}, std={std_val:6.3f}")
+                if verbose:
+                    print(
+                        f"  {col:15s}: mean={mean_val:7.3f}, "
+                        f"std={std_val:6.3f}"
+                    )
 
             self.regime_characteristics[regime] = characteristics
 
-        # Transition matrix
-        print("\n" + "="*70)
-        print("TRANSITION MATRIX (Training Set)")
-        print("="*70)
-        trans_matrix = self.hmm_model.transmat_
-        trans_df = pd.DataFrame(
-            trans_matrix,
-            index=[f"From R{i}" for i in range(self.n_regimes)],
-            columns=[f"To R{i}" for i in range(self.n_regimes)]
-        )
-        print(trans_df.round(3))
-
-        # Regime persistence
-        print("\nRegime Persistence:")
-        for i in range(self.n_regimes):
-            persist_prob = trans_matrix[i, i]
-            avg_duration = 1 / (1 - persist_prob) \
-                if persist_prob < 1 else np.inf
-            print(
-                f"  Regime {i}: {persist_prob:.3f} probability → avg "
-                f"{avg_duration:.1f} weeks"
+        if verbose:
+            # Transition matrix
+            print("\n" + "="*70)
+            print("TRANSITION MATRIX (Training Set)")
+            print("="*70)
+            trans_matrix = self.hmm_model.transmat_
+            trans_df = pd.DataFrame(
+                trans_matrix,
+                index=[f"From R{i}" for i in range(self.n_regimes)],
+                columns=[f"To R{i}" for i in range(self.n_regimes)]
             )
+            print(trans_df.round(3))
+
+            # Regime persistence
+            print("\nRegime Persistence:")
+            for i in range(self.n_regimes):
+                persist_prob = trans_matrix[i, i]
+                avg_duration = 1 / (1 - persist_prob) \
+                    if persist_prob < 1 else np.inf
+                print(
+                    f"  Regime {i}: {persist_prob:.3f} probability → avg "
+                    f"{avg_duration:.1f} weeks"
+                )
 
     def predict_next_regime(self, X_history, return_probs=True):
         """
@@ -333,43 +351,44 @@ class HMMRegimePredictor:
         else:
             return np.argmax(next_state_probs)
 
-    def backtest(self):
+    def predict(self, warmup_size=52):
         """
         Walk-forward backtest: predict each week using only past information.
 
         This ensures no look-ahead bias. Uses test_X and test_dates stored
         from prepare_data().
 
+        Parameters
+        ----------
+        warmup_size : int, optional
+            Number of weeks from training data to use as warmup for initial
+            predictions. Default is 52 weeks.
+
         Returns
         -------
         results_df : pd.DataFrame
             DataFrame with predictions and probabilities. Columns include:
-            - Actual_Regime : int
             - Predicted_Regime : int
             - Prob_Regime_{i} : float for each regime
-            - Predicted_Next_Week : int
-            - Target_Next_Week : int
         """
 
-        logger.info("CONDUCTING WALK-FORWARD BACKTEST (No Look-Ahead Bias)")
+        if self.train_X is None or self.test_X is None:
+            raise ValueError(
+                "Data not prepared. Please run prepare_data() first. "
+                "You will also need to fit the model using fit()."
+            )
+
+        logger.info("Conducting walk-forward predictions")
 
         predictions = []
         probabilities = []
 
-        # We need some initial history to make predictions
-        # Use last N weeks of training data as warm-up
-        warmup_size = min(52, len(self.test_X))  # Use up to 1 year of history
+        warmup = self.train_X[-warmup_size:]
 
+        # Add warmup period to history
+        merged_history = np.vstack([warmup, self.test_X])
         for i in range(len(self.test_X)):
-            # For each week, use data up to (but not including) current week
-            if i == 0:
-                # First prediction: can't use test data, only training history
-                # In practice, you'd pass the last few training observations
-                # For now, we'll just use the first test observation
-                history = self.test_X[0:1]
-            else:
-                # Use all previous test observations
-                history = self.test_X[:i]
+            history = merged_history[:len(warmup) + i]
 
             # Predict next regime
             next_probs = self.predict_next_regime(history, return_probs=True)
@@ -379,18 +398,13 @@ class HMMRegimePredictor:
             probabilities.append(next_probs)
 
             if (i + 1) % 52 == 0:
-                logger.info(f"Processed {i+1}/{len(self.test_X)} weeks...")
-
-        # Get actual regimes from test set (for evaluation)
-        test_X_scaled = self.scaler.transform(self.test_X)
-        actual_regimes = self.hmm_model.predict(test_X_scaled)
+                logger.debug(f"Processed {i+1}/{len(self.test_X)} weeks...")
 
         # Create results DataFrame
         results_df = pd.DataFrame(
             index=pd.to_datetime(self.test_dates),
             data={
-                'Actual_Regime': actual_regimes,
-                'Predicted_Regime': predictions,
+                'Regime_Prediction': predictions,
             }
         )
 
@@ -399,185 +413,228 @@ class HMMRegimePredictor:
         for i in range(self.n_regimes):
             results_df[f'Prob_Regime_{i}'] = prob_array[:, i]
 
-        # Note: We're predicting current regime, but offset by 1 for next week
-        # Shift predictions forward by 1 to align with "next week" target
-        results_df['Predicted_Next_Week'] = (
-            results_df['Predicted_Regime'].shift(1)
-        )
-        results_df['Target_Next_Week'] = (
-            results_df['Actual_Regime'].shift(-1)
-        )
-
-        # Evaluate on valid rows
-        valid_results = results_df.dropna(
-            subset=['Predicted_Next_Week', 'Target_Next_Week']
-        )
-
-        if len(valid_results) > 0:
-            accuracy = (
-                valid_results['Predicted_Next_Week']
-                == valid_results['Target_Next_Week']
-            ).mean()
-
-            print(f"\nNext-Week Prediction Accuracy: {accuracy:.4f}")
-            print(f"(Evaluated on {len(valid_results)} weeks)")
-
-            print(
-                "\nConfusion Matrix (Predicted Next Week vs Actual Next Week):"
-            )
-            cm = confusion_matrix(
-                valid_results['Target_Next_Week'].astype(int),
-                valid_results['Predicted_Next_Week'].astype(int)
-            )
-            cm_df = pd.DataFrame(
-                cm,
-                index=[f"Actual R{i}" for i in range(self.n_regimes)],
-                columns=[f"Pred R{i}" for i in range(self.n_regimes)]
-            )
-            print(cm_df)
-
-            # Regime-specific accuracy
-            print("\nPer-Regime Accuracy:")
-            for regime in range(self.n_regimes):
-                regime_mask = valid_results['Target_Next_Week'] == regime
-                if regime_mask.sum() > 0:
-                    regime_acc = (
-                        valid_results.loc[regime_mask, 'Predicted_Next_Week']
-                        == regime
-                    ).mean()
-                    n_samples = regime_mask.sum()
-                    print(
-                        f"  Regime {regime}: {regime_acc:.4f} (n={n_samples})"
-                    )
-
         return results_df
 
-    def get_vol_target_multiplier(self, regime_probs, regime_rankings=None):
+    def get_vol_targets(
+        self,
+        base_vol_target: float | int = 10,
+        regime_multipliers: dict | None = None,
+        multiplier_range: list = [0.5, 1.5],
+        rank_by: str = 'calc_sharpe',
+        rank_by_ascending: bool = False,
+        warmup_size: int = 52,
+    ):
         """
-        UNUSED AS OF NOW....
-        Convert regime probabilities to volatility target multiplier.
+        Generate vol target recommendations based on regime predictions.
 
-        Args:
-            regime_probs: Array of regime probabilities from
-                          predict_next_regime()
-            regime_rankings: Dict mapping regime number to attractiveness rank
-                            e.g., {0: 1.5, 1: 1.0, 2: 0.5} means regime 0 is
-                            best If None, will use regime characteristics to
-                            determine
+        Integrates HMM regime predictions with volatility targeting by
+        assigning risk multipliers to each regime. Multipliers can be
+        specified manually or auto-generated by ranking regimes based on
+        historical performance.
 
-        Returns:
-            vol_target_multiplier: Scalar to multiply your base vol target by
+        Parameters
+        ----------
+        base_vol_target : float or int, optional
+            Baseline volatility target in percentage (e.g., 10 for 10%).
+            Default is 10.
+        regime_multipliers : dict or None, optional
+            Manual regime rankings as {regime_id: multiplier}.
+            For example, {0: 1.5, 1: 1.0, 2: 0.5} means regime 0 gets
+            1.5x the base volatility target. If None, multipliers are
+            auto-generated. Default is None.
+        multiplier_range : list, optional
+            Range [min, max] for auto-generated multipliers. Only used
+            when regime_multipliers is None. Default is [0.5, 1.5].
+        rank_by : str, optional
+            Feature name to rank regimes by for auto-generation, or
+            'calc_sharpe' to rank by Sharpe ratio (mean LRET / std
+            LRET). Default is 'calc_sharpe'.
+        rank_by_ascending : bool, optional
+            Whether to rank in ascending order (True) or descending
+            (False). Only used when rank_by != 'calc_sharpe'.
+            Default is False.
+        warmup_size : int, optional
+            Number of weeks from training data to use as warmup for
+            predictions. Passed to predict() method. Default is 52.
+
+        Returns
+        -------
+        pd.DataFrame
+            DataFrame indexed by test dates with columns:
+            - Regime_Prediction : int
+                Predicted regime for each week
+            - Prob_Regime_{i} : float
+                Probability of each regime i
+            - Vol_Target_Multiplier : float
+                Probability-weighted multiplier for the week
+            - Vol_Target : float
+                Final volatility target (base_vol_target * multiplier)
+            - Signal : str
+                Risk signal: 'RISK_OFF', 'NEUTRAL', or 'RISK_ON'
+
+        Notes
+        -----
+        Auto-ranking logic:
+        - If rank_by='calc_sharpe': Ranks regimes by Sharpe ratio
+          (mean(LRET)/std(LRET)) from training data
+        - Otherwise: Ranks regimes by mean of specified feature
+
+        The regime with best rank gets max multiplier, worst gets min
+        multiplier, linearly spaced in between.
+
+        If both regime_multipliers and multiplier_range are provided,
+        regime_multipliers takes precedence.
+
+        Examples
+        --------
+        >>> model = HMMRegimePredictor()
+        >>> model.prepare_data(df).fit()
+        >>>
+        >>> # Auto-rank by Sharpe ratio
+        >>> targets = model.get_vol_targets(base_vol_target=10)
+        >>>
+        >>> # Manual multipliers
+        >>> targets = model.get_vol_targets(
+        ...     base_vol_target=10,
+        ...     regime_multipliers={0: 1.5, 1: 1.0, 2: 0.5}
+        ... )
+        >>>
+        >>> # Rank by VIX (lower VIX = higher multiplier)
+        >>> targets = model.get_vol_targets(
+        ...     base_vol_target=10,
+        ...     rank_by='VIX',
+        ...     rank_by_ascending=True
+        ... )
         """
-        if regime_rankings is None:
-            # Infer from regime characteristics
-            # Rank by Sharpe-like metric: expected return / expected volatility
-            # Lower VIX = lower expected vol, higher LRET = better returns
-            rankings = {}
+        # Check params
+        if (regime_multipliers is not None) and (multiplier_range is not None):
+            logger.warning(
+                "Both regime_multipliers and multiplier_range provided. "
+                "Using regime_multipliers."
+            )
 
-            for regime in range(self.n_regimes):
-                chars = self.regime_characteristics[regime]
+        df = self.predict(warmup_size=warmup_size).copy()
 
-                # Simple heuristic: prefer low VIX, positive momentum
-                vix_score = -chars['VIX']['mean']  # Lower is better
-                lret_score = chars['LRET']['mean']  # Higher is better
+        # Extract probability columns
+        prob_cols = [
+            col for col in df.columns if col.startswith('Prob_Regime_')
+        ]
 
-                # Normalize and combine
-                composite_score = vix_score * 0.3 + lret_score * 0.7
-                rankings[regime] = composite_score
+        # ------------------------ REGIME AUTO RANKING ------------------------
+        # Forgive me for I have sinned
+        # I commented to the best of my ability
 
-            # Normalize to multipliers (best regime = 1.5x, worst = 0.5x)
-            min_score = min(rankings.values())
-            max_score = max(rankings.values())
-            regime_rankings = {}
-            for regime, score in rankings.items():
-                # Map to [0.5, 1.5]
-                normalized = (
-                    0.5 + (score - min_score) / (max_score - min_score)
+        # Auto-rank regimes if not provided
+        if regime_multipliers is None and rank_by == 'calc_sharpe':
+            # Analyze sharpe ratios by regime to rank them
+            logger.info(
+                "Auto-ranking regimes based on historical performance (SR)..."
+            )
+
+            regime_rankings = {i: 0 for i in range(self.n_regimes)}
+            regime_multipliers = regime_rankings.copy()
+
+            # Look at training data to rank regimes
+            for i in self.regime_characteristics.keys():
+                return_info = self.regime_characteristics[i]['LRET']
+                sharpe_ratio = return_info['mean'] / return_info['std']
+                regime_rankings[i] = float(round(sharpe_ratio, 4))
+
+            logger.info(f"Regime Sharpe Ratios (train): {regime_rankings}")
+
+            # Sort regimes by sharpe ratio -> ordered list of (regime, sharpe)
+            sorted_regimes = sorted(
+                regime_rankings.items(), key=lambda x: x[1], reverse=True
+            )
+
+            for (regime, _), multiplier in zip(
+                reversed(sorted_regimes),
+                np.linspace(
+                    multiplier_range[0], multiplier_range[1], self.n_regimes
                 )
-                regime_rankings[regime] = normalized
+            ):
+                regime_multipliers[regime] = float(round(multiplier, 4))
 
-        # Compute expected multiplier using regime probabilities
-        multiplier = sum(
-            regime_probs[regime] * regime_rankings[regime]
-            for regime in range(self.n_regimes)
+            logger.info(f"Regime multipliers: {regime_multipliers}")
+
+        elif regime_multipliers is None:
+            # Rank regime based on target features
+            logger.info(
+                "Auto-ranking regimes based on historical "
+                f"performance {rank_by}..."
+            )
+
+            regime_rankings = {i: 0 for i in range(self.n_regimes)}
+            regime_multipliers = regime_rankings.copy()
+
+            # Look at training data to rank regimes
+            for i in self.regime_characteristics.keys():
+                regime_rankings[i] = (
+                    float(round(
+                        self.regime_characteristics[i][rank_by]['mean'], 4
+                    ))
+                )
+
+            logger.info(f"Regime {rank_by} (train): {regime_rankings}")
+
+            # Sort regimes by sharpe ratio -> ordered list of (regime, sharpe)
+            sorted_regimes = sorted(
+                regime_rankings.items(), key=lambda x: x[1], reverse=True
+            )
+
+            for (regime, _), multiplier in zip(
+                sorted_regimes
+                if rank_by_ascending else reversed(sorted_regimes),
+                np.linspace(
+                    multiplier_range[0], multiplier_range[1], self.n_regimes
+                )
+            ):
+                regime_multipliers[regime] = float(round(multiplier, 4))
+
+            logger.info(f"Regime multipliers: {regime_multipliers}")
+
+        # ------------------------ /REGIME AUTO RANKING -----------------------
+
+        # ------------------------ MULTIPLIER CALCULATION ---------------------
+
+        # Calculate vol target multiplier for each week
+        week_multipliers = []
+        for idx, row in df.iterrows():
+            probs = row[prob_cols].values
+
+            # Expected multiplier = probability-weighted average
+            multiplier = sum(
+                probs[i] * regime_multipliers[i] for i in range(self.n_regimes)
+            )
+            week_multipliers.append(multiplier)
+
+        df['Vol_Target_Multiplier'] = week_multipliers
+        df['Vol_Target'] = base_vol_target * df['Vol_Target_Multiplier']
+
+        # Add risk-on/risk-off signal based on multiplier
+        df['Signal'] = pd.cut(
+            df['Vol_Target_Multiplier'],
+            bins=[0, 0.8, 1.2, np.inf],
+            labels=['RISK_OFF', 'NEUTRAL', 'RISK_ON']
         )
 
-        return multiplier
+        logger.info(
+            f"Vol target range: {df['Vol_Target'].min():.2f}% to "
+            f"{df['Vol_Target'].max():.2f}%"
+        )
+        logger.info(f"Mean vol target: {df['Vol_Target'].mean():.2f}%")
+
+        logger.info(
+            "Signal distribution: "
+            f"{df['Signal'].value_counts(normalize=True).round(3).to_dict()}"
+        )
+
+        return df
 
 
 # ----------------------------------------------------------------------------
 # ============================= FUNCTIONS ====================================
 # ----------------------------------------------------------------------------
-
-
-def integrate_with_vol_target(
-    results_df,
-    base_vol_target=10,
-    regime_rankings=None
-):
-    """
-    Integrate HMM regime predictions with volatility targeting system.
-
-    Args:
-        results_df: Output from HMMRegimePredictor.backtest()
-        base_vol_target: Your baseline volatility target (e.g., 10% = 0.10)
-        regime_rankings: Manual regime rankings {regime_id: multiplier}
-                        e.g., {0: 1.5, 1: 1.0, 2: 0.5}
-
-    Returns:
-        DataFrame with vol target recommendations
-    """
-    df = results_df.copy()
-
-    # Extract probability columns
-    prob_cols = [col for col in df.columns if col.startswith('Prob_Regime_')]
-    n_regimes = len(prob_cols)
-
-    # Auto-rank regimes if not provided
-    if regime_rankings is None:
-        # Analyze actual returns by regime to rank them
-        logger.info("Auto-ranking regimes based on historical performance...")
-
-        # We'd need returns data here - for now use simple ranking
-        # In practice: calculate Sharpe ratio for each regime from historical
-        regime_rankings = {i: 1.0 for i in range(n_regimes)}
-        logger.info("Using neutral rankings (1.0 for all regimes)")
-        logger.info(
-            "RECOMMENDATION: Analyze returns by regime and set custom rankings"
-        )
-
-    # Calculate vol target multiplier for each week
-    multipliers = []
-    for idx, row in df.iterrows():
-        probs = row[prob_cols].values
-
-        # Expected multiplier = probability-weighted average
-        multiplier = sum(
-            probs[i] * regime_rankings[i] for i in range(n_regimes)
-        )
-        multipliers.append(multiplier)
-
-    df['Vol_Target_Multiplier'] = multipliers
-    df['Vol_Target'] = base_vol_target * df['Vol_Target_Multiplier']
-
-    # Add risk-on/risk-off signal based on multiplier
-    df['Signal'] = pd.cut(
-        df['Vol_Target_Multiplier'],
-        bins=[0, 0.8, 1.2, np.inf],
-        labels=['RISK_OFF', 'NEUTRAL', 'RISK_ON']
-    )
-
-    logger.info(
-        f"Vol target range: {df['Vol_Target'].min():.1%} to "
-        f"{df['Vol_Target'].max():.1%}"
-    )
-    logger.info(f"Mean vol target: {df['Vol_Target'].mean():.1%}")
-
-    print("\nSignal distribution:")
-    print(df['Signal'].value_counts(normalize=True).round(3))
-
-    return df
-
 
 # ----------------------------------------------------------------------------
 # =============================== MAIN =======================================
@@ -587,9 +644,9 @@ def integrate_with_vol_target(
 if __name__ == '__main__':
     # EXAMPLE USAGE
 
-    example_df = features_df()[[
-        'VIX', 'MACROBUS', 'HY_SPREAD', 'LRET', 'DIST_MA1y'
-    ]]
+    example_df = features_df(
+        exclude=['MACROBUS', 'HY_SPREAD', 'DIST_MA1y']
+    )
 
     # Initialize HMM predictor
     model = HMMRegimePredictor(n_regimes=3, covariance_type='full')
@@ -600,27 +657,13 @@ if __name__ == '__main__':
     # Fit HMM on training data
     model.fit(n_iter=100, random_restarts=5)
 
-    # Walk-forward backtest
-    results = model.backtest()
-
-    # TARGET VOLATILITIES
-
-    # Define which regimes you prefer
-    # Example: If Regime 0 is low-vol/positive-returns, give it high multiplier
-    # After analyzing regime characteristics, you might set:
-    custom_rankings = {
-        0: 1.5,
-        1: 1.0,
-        2: 0.5,
-    }
-
-    vol_results = integrate_with_vol_target(
-        results,
-        base_vol_target=10,  # 10% base vol target
-        regime_rankings=custom_rankings
+    # Get target vols
+    vol_results = model.get_vol_targets(
+        base_vol_target=10,
+        # rank_by='LRET',
     )
 
-    vol_results.to_csv(_DIR_ / 'regimes.csv')
+    # vol_results.to_csv(_DIR_ / 'regimes.csv')
 
     comp = backtest_target(
         vol_results
