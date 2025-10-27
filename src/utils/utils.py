@@ -170,8 +170,16 @@ def check_index_alignment(prediction: pd.Series,
     targ_idx = target.index
 
     if normalize:
-        pred_idx = pd.to_datetime(pred_idx, errors="ignore").rename(None)
-        targ_idx = pd.to_datetime(targ_idx, errors="ignore").rename(None)
+        # Try to convert to datetime, but keep original if conversion fails
+        try:
+            pred_idx = pd.to_datetime(pred_idx).rename(None)
+        except (ValueError, TypeError):
+            pass  # Keep original index if not convertible
+
+        try:
+            targ_idx = pd.to_datetime(targ_idx).rename(None)
+        except (ValueError, TypeError):
+            pass  # Keep original index if not convertible
 
         if (
             pd.api.types.is_datetime64_any_dtype(pred_idx)
