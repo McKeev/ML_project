@@ -51,6 +51,7 @@ def features_df(
     - VOLUME: SPY log change in volume
     - DIST_MA3m: Distance from 3-month moving average (%)
     - DIST_MA1y: Distance from 1-year moving average (%)
+    - GARCH_1W: 1-week ahead GARCH(1,1) volatility forecast
     - RSI: Relative Strength Index (5-period)
 
     All data is resampled to weekly frequency (Friday close), forward-filled,
@@ -87,6 +88,7 @@ def features_df(
         'VOLUME',
         'DIST_MA3m',
         'DIST_MA1y',
+        'GARCH_1W',
         'RSI'
     ]
 
@@ -150,6 +152,7 @@ def features_df(
             pl.col('SPY_VOL_1W').alias('RealVol'),
             pl.col('DIST_MA3m'),
             pl.col('DIST_MA1y'),
+            pl.col('GARCH_1W'),
         )
         .drop_nulls()
     )

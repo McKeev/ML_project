@@ -81,7 +81,12 @@ class HMMRegimePredictor:
         takes the most risk).
     """
 
-    def __init__(self, n_regimes: int = 3, covariance_type: str = 'full'):
+    def __init__(
+        self,
+        n_regimes: int = 3,
+        covariance_type: str = 'full',
+        logger_level: str = 'INFO',
+    ):
         """
         Parameters
         ----------
@@ -90,6 +95,9 @@ class HMMRegimePredictor:
         covariance_type: str
             'full', 'diag', 'spherical', or 'tied'
         """
+        self.logger = logger.getChild(self.__class__.__name__)
+        self.logger.setLevel(logger_level.upper())
+
         self.n_regimes = n_regimes
         self.covariance_type = covariance_type
         self.scaler = StandardScaler()
@@ -135,18 +143,18 @@ class HMMRegimePredictor:
 
         # Feature columns - all available features
         self.feature_cols = list(df.columns)
-        logger.info(f"Using features: {self.feature_cols}")
+        self.logger.info(f"Using features: {self.feature_cols}")
 
         # Split by date
         train_df = df[df.index < test_start_date].copy()
         test_df = df[df.index >= test_start_date].copy()
 
-        logger.info(
+        self.logger.info(
             f"Training set: {train_df.index[0]} to {train_df.index[-1]} "
             f"({len(train_df)} weeks)"
         )
 
-        logger.info(
+        self.logger.info(
             f"Test set: {test_df.index[0]} to {test_df.index[-1]} "
             f"({len(test_df)} weeks)"
         )
@@ -158,7 +166,7 @@ class HMMRegimePredictor:
 
         # Handle NaNs (should be redundant)
         if np.isnan(train_X).any() or np.isnan(test_X).any():
-            logger.warning(
+            self.logger.warning(
                 "NaN values detected. Filling with forward fill then 0."
             )
             train_X = pd.DataFrame(
@@ -204,8 +212,10 @@ class HMMRegimePredictor:
         # Scale features using training data only
         self.train_X_scaled = self.scaler.fit_transform(self.train_X)
 
-        logger.info(f"Fitting Gaussian HMM with {self.n_regimes} regimes...")
-        logger.debug(
+        self.logger.info(
+            f"Fitting Gaussian HMM with {self.n_regimes} regimes..."
+        )
+        self.logger.debug(
             f"Using {random_restarts} random restarts to avoid local optimal.."
         )
 
@@ -231,14 +241,14 @@ class HMMRegimePredictor:
                     best_model = model
 
             except Exception as e:
-                logger.warning(f"Restart {restart+1} failed: {e}")
+                self.logger.warning(f"Restart {restart+1} failed: {e}")
                 continue
 
         if best_model is None:
             raise ValueError("All HMM fitting attempts failed")
 
         self.hmm_model = best_model
-        logger.info(f"Best model log-likelihood: {best_score:.2f}")
+        self.logger.info(f"Best model log-likelihood: {best_score:.2f}")
 
         # Decode training regimes to understand characteristics
         train_regimes = self.hmm_model.predict(self.train_X_scaled)
@@ -259,7 +269,7 @@ class HMMRegimePredictor:
         Analyze characteristics of discovered regimes in training data.
         """
         if self.train_regimes is None:
-            logger.error(
+            self.logger.error(
                 "No training regimes data available for analysis. "
                 "Please run fit() first."
             )
@@ -381,7 +391,7 @@ class HMMRegimePredictor:
                 "You will also need to fit the model using fit()."
             )
 
-        logger.info("Conducting walk-forward predictions")
+        self.logger.info("Conducting walk-forward predictions")
 
         predictions = []
         probabilities = []
@@ -401,7 +411,9 @@ class HMMRegimePredictor:
             probabilities.append(next_probs)
 
             if (i + 1) % 52 == 0:
-                logger.debug(f"Processed {i+1}/{len(self.test_X)} weeks...")
+                self.logger.debug(
+                    f"Processed {i+1}/{len(self.test_X)} weeks..."
+                )
 
         # Create results DataFrame
         results_df = pd.DataFrame(
@@ -511,7 +523,7 @@ class HMMRegimePredictor:
         """
         # Check params
         if (regime_multipliers is not None) and (multiplier_range is not None):
-            logger.warning(
+            self.logger.warning(
                 "Both regime_multipliers and multiplier_range provided. "
                 "Using regime_multipliers."
             )
@@ -530,7 +542,7 @@ class HMMRegimePredictor:
         # Auto-rank regimes if not provided
         if regime_multipliers is None and rank_by == 'calc_sharpe':
             # Analyze sharpe ratios by regime to rank them
-            logger.info(
+            self.logger.info(
                 "Auto-ranking regimes based on historical performance (SR)..."
             )
 
@@ -543,7 +555,9 @@ class HMMRegimePredictor:
                 sharpe_ratio = return_info['mean'] / return_info['std']
                 regime_rankings[i] = float(round(sharpe_ratio, 4))
 
-            logger.info(f"Regime Sharpe Ratios (train): {regime_rankings}")
+            self.logger.info(
+                f"Regime Sharpe Ratios (train): {regime_rankings}"
+            )
 
             # Sort regimes by sharpe ratio -> ordered list of (regime, sharpe)
             sorted_regimes = sorted(
@@ -558,11 +572,11 @@ class HMMRegimePredictor:
             ):
                 regime_multipliers[regime] = float(round(multiplier, 4))
 
-            logger.info(f"Regime multipliers: {regime_multipliers}")
+            self.logger.info(f"Regime multipliers: {regime_multipliers}")
 
         elif regime_multipliers is None:
             # Rank regime based on target features
-            logger.info(
+            self.logger.info(
                 "Auto-ranking regimes based on historical "
                 f"performance {rank_by}..."
             )
@@ -578,7 +592,7 @@ class HMMRegimePredictor:
                     ))
                 )
 
-            logger.info(f"Regime {rank_by} (train): {regime_rankings}")
+            self.logger.info(f"Regime {rank_by} (train): {regime_rankings}")
 
             # Sort regimes by sharpe ratio -> ordered list of (regime, sharpe)
             sorted_regimes = sorted(
@@ -594,7 +608,7 @@ class HMMRegimePredictor:
             ):
                 regime_multipliers[regime] = float(round(multiplier, 4))
 
-            logger.info(f"Regime multipliers: {regime_multipliers}")
+            self.logger.info(f"Regime multipliers: {regime_multipliers}")
 
         # ------------------------ /REGIME AUTO RANKING -----------------------
 
@@ -621,13 +635,13 @@ class HMMRegimePredictor:
             labels=['RISK_OFF', 'NEUTRAL', 'RISK_ON']
         )
 
-        logger.info(
+        self.logger.info(
             f"Vol target range: {df['Vol_Target'].min():.2f}% to "
             f"{df['Vol_Target'].max():.2f}%"
         )
-        logger.info(f"Mean vol target: {df['Vol_Target'].mean():.2f}%")
+        self.logger.info(f"Mean vol target: {df['Vol_Target'].mean():.2f}%")
 
-        logger.info(
+        self.logger.info(
             "Signal distribution: "
             f"{df['Signal'].value_counts(normalize=True).round(3).to_dict()}"
         )
@@ -677,6 +691,115 @@ def plot_with_regime(
     plt.show()
 
 
+def rolling_window_predict(
+    model: HMMRegimePredictor,
+    features: pd.DataFrame,
+    window_size: int = 260,
+    refit_quarters: int = 1,
+    base_vol_target: float = 10,
+    test_sdate: dt.datetime = utils.TEST_WINDOW[0],
+    test_edate: dt.datetime = utils.TEST_WINDOW[-1],
+):
+    """
+    Generate regime predictions using a rolling window approach with periodic
+    refitting.
+
+    This function implements a walk-forward analysis by refitting the HMM
+    model at regular intervals (specified by refit_quarters) using a fixed
+    rolling window of historical data. This approach helps adapt to changing
+    market conditions while maintaining a consistent lookback period.
+
+    Parameters
+    ----------
+    model : HMMRegimePredictor
+        HMM model instance to use for predictions. Will be refitted multiple
+        times during the process.
+    features : pd.DataFrame
+        Full feature dataset indexed by dates. Should contain all dates from
+        (test_sdate - window_size weeks) to test_edate.
+    window_size : int, optional
+        Size of rolling window in weeks for training data. Default is 260
+        (approximately 5 years of weekly data).
+    refit_quarters : int, optional
+        Number of quarters between model refits. Default is 1 (refit every
+        quarter, i.e., every 12 weeks).
+    base_vol_target : float, optional
+        Baseline volatility target percentage. Default is 10.
+    test_sdate : dt.datetime, optional
+        Start date for test period. Default is TEST_WINDOW[0].
+    test_edate : dt.datetime, optional
+        End date for test period. Default is TEST_WINDOW[-1].
+
+    Returns
+    -------
+    pd.DataFrame
+        Concatenated results from all refit periods, containing columns:
+        - Regime_Prediction : int
+        - Prob_Regime_{i} : float for each regime
+        - Vol_Target_Multiplier : float
+        - Vol_Target : float
+        - Signal : str ('RISK_OFF', 'NEUTRAL', 'RISK_ON')
+
+    Notes
+    -----
+    The function creates refit dates spaced by (refit_quarters * 12) weeks
+    starting from test_sdate. For each refit date:
+    1. Creates a training window of size window_size weeks ending at the
+       refit date
+    2. Refits the HMM model on this window
+    3. Generates predictions until the next refit date
+
+    All prediction periods are concatenated and returned as a single
+    DataFrame sorted by date.
+
+    Examples
+    --------
+    >>> model = HMMRegimePredictor(n_regimes=3)
+    >>> features = features_df()
+    >>> results = rolling_window_predict(
+    ...     model, features, window_size=260, refit_quarters=1
+    ... )
+    """
+    refit_frequency = refit_quarters * 3 * 4
+    # Create list of refit dates separated by refit_frequency weeks
+    refit_dates = pd.date_range(
+        start=test_sdate,
+        end=test_edate,
+        freq=f'{refit_frequency}W-FRI'
+    ).tolist()
+
+    # Store results
+    results = []
+
+    for date in refit_dates:
+
+        start_window = date - pd.Timedelta(weeks=window_size)
+        # No need to test further than the next prediction
+        end_window = date + pd.Timedelta(weeks=refit_frequency - 1)
+
+        df = features.loc[start_window:end_window]
+        start_df, end_df = df.index[0].date(), df.index[-1].date()
+        logger.info(
+            f"Refitting model: {start_df} to {end_df} "
+            f"(test start: {date.date()})"
+        )
+
+        # Get targets
+        results.append(
+            model.prepare_data(
+                df=df,
+                test_start_date=date,
+            )
+            .fit()
+            .get_vol_targets(base_vol_target=base_vol_target)
+        )
+
+    # Concatenate all results
+    all_results = pd.concat(results).sort_index()
+
+    return all_results
+
+
 # ----------------------------------------------------------------------------
 # =============================== MAIN =======================================
 # ----------------------------------------------------------------------------
@@ -692,9 +815,11 @@ if __name__ == '__main__':
 
     # CURRENT BEST #############
     # 3, ['HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME'] SR 71
+    # 3, ['SLOPE_2Y_10Y', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME', 'GARCH_1W']
+    # -> SR 76
 
     example_df = features_df(
-        ['HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME']
+        ['SLOPE_2Y_10Y', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME', 'GARCH_1W']
     )
 
     # Initialize HMM predictor
@@ -718,4 +843,22 @@ if __name__ == '__main__':
     )
     print(comp.performance_table())
 
-    plot_with_regime(vol_results, backtest=comp)
+    # Try with rolling window
+    model2 = HMMRegimePredictor(
+        n_regimes=3, covariance_type='full', logger_level='WARNING'
+    )
+
+    # Create rolling window predictions
+    vol_results2 = rolling_window_predict(
+        model2,
+        example_df,
+        refit_quarters=1,
+    )
+    comp2 = backtest_target(
+        vol_results2
+        .loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1], 'Vol_Target']
+    )
+    print(comp2.performance_table())
+    plot_with_regime(vol_results2, backtest=comp2)
+
+    plt.show()
