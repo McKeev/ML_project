@@ -264,6 +264,189 @@ class HMMRegimePredictor:
 
         return self
 
+    def fit_dynamic(
+        self,
+        n_iter=100,
+        random_restarts=5,
+        transition_prob=0.3,
+        freeze_transitions=False
+    ):
+        """
+        Fit HMM with initialization encouraging more frequent regime switching.
+
+        This method initializes the transition matrix with higher off-diagonal
+        probabilities, making the model more susceptible to regime changes.
+        Useful for capturing dynamic market conditions with frequent shifts.
+
+        Parameters
+        ----------
+        n_iter : int, optional
+            Max iterations for EM algorithm. Default is 100.
+        random_restarts : int, optional
+            Number of random initializations (pick best). Default is 5.
+        transition_prob : float, optional
+            Probability of transitioning to each other regime. Must be
+            between 0 and 1/(n_regimes-1). Higher values encourage more
+            regime switching. For 3 regimes:
+            - 0.1: Low switching (stay prob = 0.8)
+            - 0.3: Moderate switching (stay prob = 0.4)
+            - 0.4: High switching (stay prob = 0.2)
+            Default is 0.3.
+        freeze_transitions : bool, optional
+            If True, the transition matrix is fixed and not updated during
+            EM optimization. This ensures high switching probabilities are
+            maintained. If False, EM can optimize transitions (may revert
+            to lower switching). Default is False.
+
+        Returns
+        -------
+        self : HMMRegimePredictor
+            Returns self for method chaining.
+
+        Raises
+        ------
+        ValueError
+            If training data not prepared, all fitting attempts fail, or
+            transition_prob is invalid.
+
+        Examples
+        --------
+        >>> model = HMMRegimePredictor(n_regimes=3)
+        >>> model.prepare_data(df).fit_dynamic(transition_prob=0.3)
+        >>>
+        >>> # High switching for volatile markets
+        >>> model.fit_dynamic(transition_prob=0.4)
+        >>>
+        >>> # Force high switching (freeze transitions)
+        >>> model.fit_dynamic(transition_prob=0.4, freeze_transitions=True)
+
+        Notes
+        -----
+        The transition matrix is initialized as:
+        - Diagonal (stay): 1 - (n_regimes - 1) * transition_prob
+        - Off-diagonal (switch): transition_prob
+
+        If freeze_transitions=False, the EM algorithm will optimize from
+        this initialization but may revert to lower switching probabilities
+        if the data suggests it.
+
+        If freeze_transitions=True, the transition matrix remains fixed,
+        guaranteeing higher regime switching throughout predictions.
+        """
+        if self.train_X is None or self.train_dates is None:
+            raise ValueError(
+                "Training data not prepared. Please run prepare_data() first."
+            )
+
+        # Validate transition_prob
+        max_transition = 1.0 / (self.n_regimes - 1)
+        if not (0 < transition_prob <= max_transition):
+            raise ValueError(
+                f"transition_prob must be between 0 and {max_transition:.3f} "
+                f"for {self.n_regimes} regimes. Got {transition_prob}"
+            )
+
+        stay_prob = 1.0 - (self.n_regimes - 1) * transition_prob
+        if stay_prob < 0:
+            raise ValueError(
+                f"transition_prob={transition_prob} results in negative "
+                f"stay probability ({stay_prob:.3f})"
+            )
+
+        # Scale features using training data only
+        self.train_X_scaled = self.scaler.fit_transform(self.train_X)
+
+        self.logger.info(
+            f"Fitting dynamic HMM with {self.n_regimes} regimes..."
+        )
+        self.logger.info(
+            f"Transition initialization: switch={transition_prob:.3f}, "
+            f"stay={stay_prob:.3f}, freeze={freeze_transitions}"
+        )
+        self.logger.debug(
+            f"Using {random_restarts} random restarts..."
+        )
+
+        best_model = None
+        best_score = -np.inf
+
+        for restart in range(random_restarts):
+            # Control what parameters get updated during EM
+            # By default: 'stmc' (startprob, transmat, means, covars)
+            # If freezing transitions: 'smc' (exclude transmat)
+            params = 'smc' if freeze_transitions else 'stmc'
+            # Don't initialize transmat - we'll set it manually
+            init_params = 'smc'  # Initialize start, means, covars only
+
+            # Initialize HMM
+            model = hmm.GaussianHMM(
+                n_components=self.n_regimes,
+                covariance_type=self.covariance_type,
+                n_iter=n_iter,
+                random_state=42 + restart,
+                params=params,  # What to update during EM
+                init_params=init_params,  # What to initialize (excludes 't')
+                verbose=False
+            )
+
+            # Create transition matrix with higher off-diagonal probabilities
+            trans_matrix = np.full(
+                (self.n_regimes, self.n_regimes),
+                transition_prob
+            )
+            # Diagonal elements (staying in same regime)
+            np.fill_diagonal(trans_matrix, stay_prob)
+
+            # Set the transition matrix AFTER creating model but BEFORE fitting
+            model.transmat_ = trans_matrix
+
+            if restart == 0:
+                self.logger.debug(
+                    f"Initial transition matrix:\n{trans_matrix.round(3)}"
+                )
+
+            try:
+                model.fit(self.train_X_scaled)
+                score = model.score(self.train_X_scaled)
+
+                if score > best_score:
+                    best_score = score
+                    best_model = model
+
+            except Exception as e:
+                self.logger.warning(f"Restart {restart+1} failed: {e}")
+                continue
+
+        if best_model is None:
+            raise ValueError("All HMM fitting attempts failed")
+
+        self.hmm_model = best_model
+        self.logger.info(f"Best model log-likelihood: {best_score:.2f}")
+
+        # Log final transition probabilities
+        final_trans = self.hmm_model.transmat_
+        avg_stay = np.diag(final_trans).mean()
+        avg_switch = (final_trans.sum() - np.diag(final_trans).sum()) / \
+            (self.n_regimes * (self.n_regimes - 1))
+        self.logger.info(
+            f"Final avg probabilities: stay={avg_stay:.3f}, "
+            f"switch={avg_switch:.3f}"
+        )
+
+        # Decode training regimes to understand characteristics
+        train_regimes = self.hmm_model.predict(self.train_X_scaled)
+
+        # Create train regimes DataFrame
+        train_regimes_df = pd.DataFrame(
+            self.train_X, columns=self.feature_cols, index=self.train_dates
+        )
+        train_regimes_df['Regime'] = train_regimes
+        self.train_regimes = train_regimes_df
+
+        self.analyze_regimes(verbose=False)
+
+        return self
+
     def analyze_regimes(self, verbose: bool = True):
         """
         Analyze characteristics of discovered regimes in training data.
