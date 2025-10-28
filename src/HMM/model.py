@@ -656,7 +656,9 @@ class HMMRegimePredictor:
 
 def plot_with_regime(
     vol_results: pd.DataFrame,
-    backtest: utils.CompareStrategies
+    backtest: utils.CompareStrategies,
+    leverage: pd.Series | None = None,
+    name: str | None = None,
 ):
     """
     Plot feature over time with regime shading.
@@ -667,9 +669,16 @@ def plot_with_regime(
         DataFrame with regime predictions and feature to plot.
     backtest : utils.CompareStrategies
         Backtest object for performance comparison.
+    leverage : pd.Series or None, optional
+        Leverage series to plot. Default is None.
+    name : str or None, optional
+        Title of the plot. Default is None.
     """
 
-    fig = backtest.cumret_vol()
+    fig = backtest.cumret_vol(
+        leverage=leverage,
+        name=name,
+    )
 
     # Get the risk off areas
     risk_off = vol_results[vol_results['Signal'] == 'RISK_OFF'].index
@@ -684,7 +693,7 @@ def plot_with_regime(
 
     to_colour = risk_off_periods + risk_on_periods
 
-    for ax in fig.axes:
+    for ax in fig.axes[0:2]:
         for start, end, color in to_colour:
             ax.axvspan(start, end, color=color, alpha=0.2)
 

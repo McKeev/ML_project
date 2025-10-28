@@ -147,16 +147,17 @@ class CompareStrategies:
 
         # Plot leverage on right y-axis if provided
         if leverage is not None:
+            lev_color = '#404040'
             ax2_right = ax2_left.twinx() if leverage is not None else None
             ax2_right.plot(
                 leverage,
-                color='red',
+                color=lev_color,
                 linestyle='--',
                 label='Leverage',
                 linewidth=vol_width-0.5
             )
-            ax2_right.set_ylabel('Leverage', color='red', weight='bold')
-            ax2_right.tick_params(axis='y', labelcolor='red')
+            ax2_right.set_ylabel('Leverage', color=lev_color, weight='bold')
+            ax2_right.tick_params(axis='y', labelcolor=lev_color)
             extra = ' and Leverage'
         else:
             extra = ''
