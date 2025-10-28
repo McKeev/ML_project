@@ -18,6 +18,8 @@ logger = setup_logger(__name__)
 # ----------------------------------------------------------------------------
 # ============================= CONSTANTS ====================================
 # ----------------------------------------------------------------------------
+
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 DATA = ROOT / 'data'
 DATA_RAW = DATA / 'raw'
@@ -41,6 +43,17 @@ RF = RF.loc[
 RF.index.name = 'Date'
 RF.name = 'SOFR'
 MEAN_RF = RF.mean()
+
+SPY = pd.read_csv(
+    DATA_CLEAN / 'spy_longer.csv',
+    parse_dates=['Date'],
+    index_col=0,
+).resample('W-FRI').last()
+
+
+# ----------------------------------------------------------------------------
+# ============================= FUNCTIONS ====================================
+# ----------------------------------------------------------------------------
 
 
 def join_all(frames: list[pl.LazyFrame], how: str = "full") -> pl.LazyFrame:

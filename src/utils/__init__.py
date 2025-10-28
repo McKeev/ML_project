@@ -8,6 +8,7 @@ from .utils import (
     TEST_WINDOW,                # Defined test window
     RF,                         # Risk-free rate (SOFR) during test window
     MEAN_RF,                    # Mean risk-free rate over test window
+    SPY,                        # Weekly resampled SPY prices
     join_all,
     get_common_date_range,
     check_index_alignment
@@ -23,6 +24,7 @@ __all__ = [
     'TEST_WINDOW',
     'RF',
     'MEAN_RF',
+    'SPY',
     'join_all',
     'get_common_date_range',
     'check_index_alignment',

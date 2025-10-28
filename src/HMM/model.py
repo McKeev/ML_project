@@ -621,6 +621,7 @@ class HMMRegimePredictor:
         rank_by: str = 'calc_sharpe',
         rank_by_ascending: bool = False,
         warmup_size: int = 52,
+        include_performance: bool = True
     ):
         """
         Generate vol target recommendations based on regime predictions.
@@ -883,6 +884,102 @@ def plot_with_regime(
     plt.show()
 
 
+def test_performance(
+    vol_results: pd.DataFrame,
+    include_hist: str | None = None,
+):
+    """
+    Test regime signal performance by analyzing Sharpe ratios per signal type.
+
+    Merges regime predictions with forward-looking SPY Sharpe ratios to
+    evaluate whether each signal (RISK_ON, NEUTRAL, RISK_OFF) correctly
+    identifies favorable or unfavorable market conditions.
+
+    Parameters
+    ----------
+    vol_results : pd.DataFrame
+        DataFrame from get_vol_targets() containing at minimum:
+        - Index: datetime dates
+        - 'Signal': str, regime signal ('RISK_ON', 'NEUTRAL', 'RISK_OFF')
+    include_hist : str or None, optional
+        If provided, generates a histogram comparing the relevant column.
+
+    Returns
+    -------
+    dict
+        Dictionary with keys 'RISK ON', 'NEUTRAL', 'RISK OFF', each
+        containing a DataFrame with:
+        - All columns from vol_results
+        - 'SPY Returns': SPY log returns over next week
+        - 'SPY Volatility': SPY realized volatility over next week
+        - 'Gross Sharpe': SPY Returns / SPY Volatility (forward Sharpe ratio)
+
+        If include_hist is provided, an additional key 'HIST_FIG' contains
+        the matplotlib Figure object with the histogram visualization.
+
+    Notes
+    -----
+    The function uses forward-shifted Sharpe ratios to evaluate whether
+    the regime signal correctly predicted the next week's risk-adjusted
+    returns. Higher Sharpe ratios during RISK_ON periods and lower
+    Sharpe ratios during RISK_OFF periods indicate good regime detection.
+
+    This is for analysis purposes only and does not create look-ahead
+    bias in actual predictions, as the Sharpe ratios are only used for
+    post-hoc evaluation.
+    """
+
+    spy = utils.SPY[['SPY_LRET_1W', 'SPY_VOL_1W']].copy().shift(-1).dropna()
+    spy = spy.rename(columns={
+        'SPY_LRET_1W': 'SPY Returns',
+        'SPY_VOL_1W': 'SPY Volatility',
+    })
+    spy['Gross Sharpe'] = spy['SPY Returns'] / spy['SPY Volatility']
+
+    target = vol_results[['Signal', 'Vol_Target']].copy()
+
+    # Augment with returns
+    merged = target.merge(
+        spy,
+        how='left',
+        left_index=True,
+        right_index=True
+    )
+
+    out = {
+        'RISK ON': merged.loc[merged['Signal'] == 'RISK_ON'],
+        'NEUTRAL': merged.loc[merged['Signal'] == 'NEUTRAL'],
+        'RISK OFF': merged.loc[merged['Signal'] == 'RISK_OFF'],
+    }
+
+    if include_hist:
+        # Create histogram with different colour for desired signal
+        signal_colors = {
+            'RISK ON': 'green',
+            'NEUTRAL': 'blue',
+            'RISK OFF': 'red',
+        }
+        fig, ax = plt.subplots(figsize=(8, 4))
+        for signal, data in out.items():
+            color = signal_colors.get(signal, 'gray')
+
+            # KDE plot
+            data[include_hist].dropna().plot.kde(
+                ax=ax,
+                color=color,
+                linewidth=2,
+                label=f'{signal} (mean={data[include_hist].mean():.3f})'
+            )
+
+        ax.set_xlabel(f'{include_hist}')
+        ax.set_ylabel('Density')
+        ax.legend(title='Market Regime')
+
+        out['HIST_FIG'] = fig
+
+    return out
+
+
 def rolling_window_predict(
     model: HMMRegimePredictor,
     features: pd.DataFrame,
@@ -1001,56 +1098,37 @@ if __name__ == '__main__':
 
     # -------------------------- EXAMPLE USAGE --------------------------------
 
-    # 2, ['VIX_CHG', 'HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m'] -> SR 70
-    # 2, ['HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m'] -> SR 72
-    # 2, ['HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m', 'RSI', 'VOLUME'] SR 70
-
-    # CURRENT BEST #############
-    # 3, ['HY_SPREAD', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME'] SR 71
-    # 3, ['SLOPE_2Y_10Y', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME', 'GARCH_1W']
-    # -> SR 76
-
     example_df = features_df(
         ['SLOPE_2Y_10Y', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME', 'GARCH_1W']
     )
 
-    # Initialize HMM predictor
-    model = HMMRegimePredictor(n_regimes=3, covariance_type='full')
-
-    # Prepare data
-    model.prepare_data(example_df)
-
-    # Fit HMM on training data
-    model.fit(n_iter=100, random_restarts=5)
-
-    # Get target vols
-    vol_results = model.get_vol_targets(
-        base_vol_target=10,
-        # rank_by='LRET',
+    # Try with rolling window
+    model = HMMRegimePredictor(
+        n_regimes=3, covariance_type='diag', logger_level='WARNING'
     )
 
+    # Create rolling window predictions
+    vol_results = rolling_window_predict(
+        model,
+        example_df,
+        refit_quarters=1,
+    )
     comp = backtest_target(
         vol_results
         .loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1], 'Vol_Target']
     )
     print(comp.performance_table())
 
-    # Try with rolling window
-    model2 = HMMRegimePredictor(
-        n_regimes=3, covariance_type='full', logger_level='WARNING'
-    )
+    analysis = test_performance(vol_results, include_hist='SPY Returns')
+    analysis['HIST_FIG'].show()
 
-    # Create rolling window predictions
-    vol_results2 = rolling_window_predict(
-        model2,
-        example_df,
-        refit_quarters=1,
-    )
-    comp2 = backtest_target(
-        vol_results2
-        .loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1], 'Vol_Target']
-    )
-    print(comp2.performance_table())
-    plot_with_regime(vol_results2, backtest=comp2)
+    for signal, df in analysis.items():
+        if signal != 'HIST_FIG':
+            print(f"\n=== {signal} ===")
+            print(
+                df[['SPY Returns', 'SPY Volatility', 'Gross Sharpe']]
+                .describe()
+            )
 
+    plot_with_regime(vol_results, backtest=comp)
     plt.show()
