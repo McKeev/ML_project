@@ -19,7 +19,7 @@ logger = setup_logger(__name__)
 # ============================= CONSTANTS ====================================
 # ----------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent.parent.parent
-DATA = ROOT / 'DATA'
+DATA = ROOT / 'data'
 DATA_RAW = DATA / 'raw'
 DATA_CLEAN = DATA / 'cleaned'
 
