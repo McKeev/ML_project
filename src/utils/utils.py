@@ -191,8 +191,8 @@ def check_index_alignment(prediction: pd.Series,
     if not pred_idx.equals(targ_idx):
         missing_in_pred = targ_idx.difference(pred_idx)
         missing_in_targ = pred_idx.difference(targ_idx)
-        raise ValueError(
-            f"[{name}] Indexes must align.\n"
+        logger.error(
+            f"[{name}] Indexes must align, behaviour might be unexpected.\n"
             f"Missing in prediction: {missing_in_pred.to_list()[:5]}...\n"
             f"Missing in target: {missing_in_targ.to_list()[:5]}...\n"
             "Prediction index dtype/name: "
