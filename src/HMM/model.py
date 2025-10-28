@@ -41,6 +41,37 @@ _DIR_ = utils.ROOT / 'src' / 'HMM'
 # ----------------------------------------------------------------------------
 
 
+class WeightedScaler:
+    """
+    StandardScaler wrapper with optional per-feature weights.
+    Scales each feature to mean=0, std=1, then multiplies by given weights.
+    """
+    def __init__(self, feature_cols, feature_weights=None):
+        self.scaler = StandardScaler()
+        self.feature_cols = feature_cols
+        self.feature_weights = (
+            np.array(feature_weights, dtype=float)
+            if feature_weights is not None
+            else np.ones(len(feature_cols))
+        )
+
+    def fit(self, X):
+        self.scaler.fit(X)
+        return self
+
+    def transform(self, X):
+        X_scaled = self.scaler.transform(X)
+        return X_scaled * self.feature_weights
+
+    def fit_transform(self, X):
+        return self.fit(X).transform(X)
+
+    def get_params(self):
+        return {"mean_": self.scaler.mean_,
+                "scale_": self.scaler.scale_,
+                "weights": self.feature_weights}
+
+
 class HMMRegimePredictor:
     """
     Hidden Markov Model for regime prediction with strict no-leakage design.
@@ -100,7 +131,7 @@ class HMMRegimePredictor:
 
         self.n_regimes = n_regimes
         self.covariance_type = covariance_type
-        self.scaler = StandardScaler()
+        self.scaler = None
         self.hmm_model = None
         self.feature_cols = None
         self.train_X = None
@@ -111,7 +142,11 @@ class HMMRegimePredictor:
         self.train_regimes = None
         self.regime_characteristics = None
 
-    def prepare_data(self, df, test_start_date=utils.TEST_WINDOW[0]):
+    def prepare_data(
+        self,
+        df,
+        test_start_date=utils.TEST_WINDOW[0],
+    ):
         """
         Prepare train/test sets maintaining temporal order.
 
@@ -182,7 +217,12 @@ class HMMRegimePredictor:
 
         return self
 
-    def fit(self, n_iter=100, random_restarts=5):
+    def fit(
+        self,
+        n_iter=100,
+        random_restarts=5,
+        emphasize: dict[str, float] | None = None
+    ):
         """
         Fit HMM on training data only.
 
@@ -194,6 +234,15 @@ class HMMRegimePredictor:
             Max iterations for EM algorithm. Default is 100.
         random_restarts : int, optional
             Number of random initializations (pick best). Default is 10.
+        emphasize : dict[str, float] or None, optional
+            Dictionary mapping feature names to weight multipliers.
+            Features are first standardized (mean=0, std=1), then
+            multiplied by their respective weights. Higher weights increase
+            the feature's influence on regime detection. For example,
+            {'LRET': 2.0, 'VIX': 1.5} doubles the importance of returns
+            and increases VIX importance by 50%. Features not specified
+            receive weight=1.0. Default is None (all features weighted
+            equally).
 
         Returns
         -------
@@ -209,6 +258,22 @@ class HMMRegimePredictor:
             raise ValueError(
                 "Training data not prepared. Please run prepare_data() first."
             )
+
+        # Scale features with custom weights if provided
+        self.feature_weights = np.ones(len(self.feature_cols))
+        if emphasize:
+            for col, weight in emphasize.items():
+                if col in self.feature_cols:
+                    self.feature_weights[self.feature_cols.index(col)] = weight
+                else:
+                    self.logger.error(
+                        f"Feature '{col}' not found in feature columns."
+                    )
+        self.scaler = WeightedScaler(
+            feature_cols=self.feature_cols,
+            feature_weights=self.feature_weights
+        )
+
         # Scale features using training data only
         self.train_X_scaled = self.scaler.fit_transform(self.train_X)
 
@@ -269,7 +334,8 @@ class HMMRegimePredictor:
         n_iter=100,
         random_restarts=5,
         transition_prob=0.3,
-        freeze_transitions=False
+        freeze_transitions=False,
+        emphasize: dict[str, float] | None = None
     ):
         """
         Fit HMM with initialization encouraging more frequent regime switching.
@@ -297,6 +363,13 @@ class HMMRegimePredictor:
             EM optimization. This ensures high switching probabilities are
             maintained. If False, EM can optimize transitions (may revert
             to lower switching). Default is False.
+        emphasize : dict[str, float] or None, optional
+            Dictionary mapping feature names to weight multipliers.
+            Features are first standardized (mean=0, std=1), then
+            multiplied by their respective weights. Higher weights increase
+            the feature's influence on regime detection. See fit() method
+            for more details. Default is None (all features weighted
+            equally).
 
         Returns
         -------
@@ -354,6 +427,20 @@ class HMMRegimePredictor:
             )
 
         # Scale features using training data only
+        # Scale features with custom weights if provided
+        self.feature_weights = np.ones(len(self.feature_cols))
+        if emphasize:
+            for col, weight in emphasize.items():
+                if col in self.feature_cols:
+                    self.feature_weights[self.feature_cols.index(col)] = weight
+                else:
+                    self.logger.error(
+                        f"Feature '{col}' not found in feature columns."
+                    )
+        self.scaler = WeightedScaler(
+            feature_cols=self.feature_cols,
+            feature_weights=self.feature_weights
+        )
         self.train_X_scaled = self.scaler.fit_transform(self.train_X)
 
         self.logger.info(
@@ -988,6 +1075,7 @@ def rolling_window_predict(
     base_vol_target: float = 10,
     test_sdate: dt.datetime = utils.TEST_WINDOW[0],
     test_edate: dt.datetime = utils.TEST_WINDOW[-1],
+    emphasize: dict[str, float] | None = None,
 ):
     """
     Generate regime predictions using a rolling window approach with periodic
@@ -1018,6 +1106,9 @@ def rolling_window_predict(
         Start date for test period. Default is TEST_WINDOW[0].
     test_edate : dt.datetime, optional
         End date for test period. Default is TEST_WINDOW[-1].
+    emphasize : dict[str, float] or None, optional
+        Dictionary mapping feature names to weight multipliers for fitting.
+        Passed to model.fit(). See fit() method for details. Default is None.
 
     Returns
     -------
@@ -1079,7 +1170,7 @@ def rolling_window_predict(
                 df=df,
                 test_start_date=date,
             )
-            .fit()
+            .fit(emphasize=emphasize)
             .get_vol_targets(base_vol_target=base_vol_target)
         )
 
@@ -1104,7 +1195,7 @@ if __name__ == '__main__':
 
     # Try with rolling window
     model = HMMRegimePredictor(
-        n_regimes=3, covariance_type='diag', logger_level='WARNING'
+        n_regimes=3, covariance_type='full', logger_level='WARNING'
     )
 
     # Create rolling window predictions
@@ -1112,7 +1203,9 @@ if __name__ == '__main__':
         model,
         example_df,
         refit_quarters=1,
+        emphasize={'LRET': 1.01}
     )
+
     comp = backtest_target(
         vol_results
         .loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1], 'Vol_Target']
