@@ -1,0 +1,16 @@
+\begin{table}[h]
+\centering
+\begin{tabular}{@{} l p{8cm} @{}} 
+\toprule
+\textbf{Feature} & \textbf{Description and Rationale} \\
+\midrule
+VIX         & CBOE Volatility Index (“fear gauge”)  \\
+SLOPE\_2Y\_10Y & Yield curve slope (10Y-2Y); a proxy for economic outlook, flattening/inversion can signal recession risk. \\
+MACROBUS    & EMV Tracker; captures broad macro risk and policy uncertainty. \\
+LRET        & SPY weekly log-returns; basis for regime mean initialization. \\
+DIST\_MA1y  & Percentage distance from 1-year moving average; gauges market trend (above/below long-term trend). \\
+\bottomrule
+\end{tabular}
+\caption{Features engineered for HMM regime classification.}
+\label{tab:hmm_features}
+\end{table}

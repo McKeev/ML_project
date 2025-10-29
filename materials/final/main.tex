@@ -180,59 +180,14 @@ By adapting Carver's framework of volatility targeting with respect to market re
 to relax the the fixed 10 percent target and apply a dynamic volatility trading strategy that improves the risk-adjusted returns, measured by a higher sharpe ratio.
 Our focus is to implement the strategy on the S\&P 500, using the SPY ETF as the main asset.
 
-\begin{table}[h]
-\centering
-\begin{tabular}{@{} l >{\raggedright\arraybackslash}p{10cm} @{}}
-\toprule
-\textbf{Source} & \textbf{Data Set and Description} \\
-\midrule
-Bloomberg and Yahoo Finance & SPY ETF Price \& Volume Series (Jan 1990 -- Sep 2025) \\
-Bloomberg & VIX (Dec 2002 -- Sep 2025) \\
-FRED & Effective Federal Funds Rate (Jan 2000 -- Sep 2025) \\
-Federal Reserve & FOMC Meeting Dates (Jan 2003 -- Sep 2025) \\
-FRED & MacroBus EMV Tracker (Jan 1985 -- Sep 2025) \\
-FRED & US High Yield Index \\
-Refinitiv & 2Y, 5Y, 10Y Mid Yields (Jan 2003 -- Sep 2025) \\
-\bottomrule
-\end{tabular}
-\caption{Data sources and descriptions.}
-\label{tab:data_sources}
-\end{table}
+\inserttable{data_table.tex}{Data Sources and Description}{tab:test}
 
-\begin{table}[h]
-\centering
-\begin{tabular}{@{} l l l @{}} 
-\toprule
-\textbf{Feature} & \textbf{Description} & \textbf{Model Used} \\
-\midrule
-GARCH\_1D     & Daily GARCH volatility (volatility clustering).          & Ridge, GARCH \\
-GARCH\_1W     & Weekly GARCH volatility (medium-term risk).              & Ridge \\
-LOG\_VOLUME   & SPY trading volume (market activity).                    & Ridge \\
-VIX           & CBOE Volatility Index (“fear gauge”).                    & Ridge \\
-FOMC          & Fed policy event week (binary).                          & Ridge \\
-EARNINGS      & S\&P 500 quarterly earnings week (binary).               & Ridge \\
-\bottomrule
-\end{tabular}
-\caption{Feature list with brief description and model use.}
-\label{tab:feature_list}
-\end{table}
+\inserttable{ridge_features.tex}{Data Sources and Description}{tab:test}
 
-\begin{table}[h]
-\centering
-\begin{tabular}{@{} l p{8cm} @{}} 
-\toprule
-\textbf{Feature} & \textbf{Description and Rationale} \\
-\midrule
-VIX         & CBOE Volatility Index (“fear gauge”)  \\
-SLOPE\_2Y\_10Y & Yield curve slope (10Y-2Y); a proxy for economic outlook, flattening/inversion can signal recession risk. \\
-MACROBUS    & EMV Tracker; captures broad macro risk and policy uncertainty. \\
-LRET        & SPY weekly log-returns; basis for regime mean initialization. \\
-DIST\_MA1y  & Percentage distance from 1-year moving average; gauges market trend (above/below long-term trend). \\
-\bottomrule
-\end{tabular}
-\caption{Features engineered for HMM regime classification.}
-\label{tab:hmm_features}
-\end{table}
+
+
+
+
 
 
 

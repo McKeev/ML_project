@@ -1,0 +1,17 @@
+\begin{table}[ht]
+\centering
+\begin{tabular}{l l l}
+\toprule
+\textbf{Feature} & \textbf{Description} & \textbf{Model Used} \\
+\midrule
+GARCH\_1D & Daily GARCH volatility (volatility clustering). & Ridge, GARCH \\
+GARCH\_1W & Weekly GARCH volatility (medium-term risk). & Ridge \\
+LOG\_VOLUME & SPY trading volume (market activity). & Ridge \\
+VIX & CBOE Volatility Index (“fear gauge”). & Ridge \\
+FOMC & Fed policy event week (binary). & Ridge \\
+EARNINGS & S\&P 500 quarterly earnings week (binary). & Ridge \\
+\bottomrule
+\end{tabular}
+\caption{Feature list with brief description and model use.}
+\label{tab:feature_list}
+\end{table}

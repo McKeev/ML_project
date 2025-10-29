@@ -1,0 +1,18 @@
+\begin{table}[ht]
+\centering
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Feature} & \textbf{Description} & \textbf{Model Used} \\
+\midrule
+EARNINGS & SPY quarter earnings announcement's binary indicator. Earning months provide higher market activity and volatility spikes, which affect return distributions. LSTM employs this to classify regimes (directional changes) and capture event-driven volatility. & LSTM \\
+FOMC & Binary FOMC indicator for weeks of Federal Reserve announcements and meetings. The binary reflects event-driven regime adjustments, and LSTM provides the directional forecasts through temporal memory, which learns and identifies these shifts. & LSTM \\
+GARCH\_1W & The one-week-forward forecast of GARCH(1,1) volatility. It gives the model forward risk level, which records patterns of volatility clustering and forecasts changes in direction under different regimes. & LSTM, GARCH \\
+SLOPE & The yield curve indicates steep (bullish) and flat (bearish) slopes, which capture macroeconomic expectations and monetary policy outlook. LSTM learns the patterns of slope changes before regime shifts, which helps understand returns. & LSTM \\
+CURVATURE & The curvature captures convexity in term structures and expectations of mid-term interest rates, which provides information on outlook for monetary policy and growth. This corresponds with macro regime transitions which improves the capability to detect bull-to-bear or neutral-bull shifts. & LSTM \\
+INV\_2Y\_10Y & Yield curve inversion indicates recession risks, which have historically preceded downturns. The model weighs this feature in windows of inversion, which helps identify bear regime to adjust positions. & LSTM \\
+RSI\_5 & 5 day relative strength index, which helps to indicate price momentum through overbought or oversold levels. The extreme conditions (>60 or <40) allow identification of regime shift timings. & LSTM \\
+\bottomrule
+\end{tabularx}
+\caption{Feature descriptions used for regime classification and forecasting in the LSTM model.}
+\label{tab:lstm_features}
+\end{table}
