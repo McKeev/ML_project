@@ -221,7 +221,7 @@ As such, it is important that these predictions be as accurate as possible.
 
 
 The LSTM is a form of a Recurrent Neural Network (RNN) specifically useful to capture long-term dependencies in sequential (time-series) data.
-It addresses the vanishing gradient issue by using input, forget and output “gates” to include or omit information.
+It addresses the vanishing gradient issue by using input, forget and output ``gates'' to include or omit information.
 This allows the model to learn both temporal dependencies and non-linear relationships, making it particularly useful for predicting regimes or directions in future data.
 
 We deploy the LSTM to build upon our baseline volatility prediction model, training it to learn from a weekly binary target variable that indicates whether the next week's return will be positive or negative.
