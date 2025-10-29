@@ -269,7 +269,7 @@ As this is common in noisy financial time series, we chose most hyperparameters 
 While the predictive metrics of the model seem very modest, backtesting the strategy delivers economically meaningful results as mentioned in \tabref{tab:lstm_performance} , as is often the case in investment strategies.
 Risk-adjusted returns (Sharpe ratio) increase significantly, particularly as the annualized volatility and maximum drawdown nearly half.
 This shows that the main strategy, dynamically adjusting the volatility target based on market conditions, works.
-
+\figref{fig:lstm_backtest} provides an illustration of the the strategy's performance.
 
 \inserttable{lstm_inout_sample.tex}{LSTM Predictive Performance}{tab:lstm_sample}
 \inserttable{lstm_performance.tex}{LSTM Performance}{tab:lstm_performance}
@@ -375,7 +375,20 @@ In contrast, the rolling window HMM spent only 45.9\% of the time in the lowest 
 \section{Conclusion}
 \label{sec:conclusion}
 
-Summary of findings and future work.
+In this report, we developed and tested multiple machine learning models, but an important question remains: which model should we use in practice?
+Although our backtests all showed similar Sharpe Ratios, we believe the HMM model is the best candidate for a real world product.
+Specifically, we believe that the rolling window HMM is preferable and we expect it to outperform the other methods in the long term.
+We were not able to test this because of limited data availability, but the ability to adapt to changing market dynamics is crucial in real-world investing.
+
+We believe that the best way to offer this strategy to investors is through a low-cost exchange traded fund (ETF).
+The costs associated with running this strategy are low, as the models can be retrained quarterly with minimal computational resources.
+Although it would necessitate weekly trades, the liquidity of the SPY ETF ensures that transaction costs would be minimal.
+The SPUU ETF (a 2x leveraged ETF on the SP500) has an expense ratio of 0.60\% \parencite{spuu_overview_2025}, indicating that we could probably offer this strategy at a similar cost (given our average leverage levels).
+
+In conclusion, we believe that our system exhibits strengths that would make it attractive to real-world investors.
+Firstly, its ability to leverage up more safely in bull markets allows it to capture more upside.
+Secondly, its volatility standardization allows it to keep an attractive standard deviation.
+Finally, its risk management features help to protect investors during severe market downturns, limiting tail risk and preserving capital.
 
 \newpage
 \printbibliography
