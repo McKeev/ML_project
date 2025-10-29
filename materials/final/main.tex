@@ -128,20 +128,8 @@ We then implement this model to test a fixed volatility targeting strategy and c
 Secondly, we implement a Long Short-Term Memory (LSTM) model to predict whether the next week's return will be positive or negative, and set volatility targets accordingly.
 Finally, we implement a Hidden Markov Model (HMM) to classify market regimes and set volatility targets based on the predicted regimes.
 
-
-
-
-Conventional volatility trading strategies leverage framework`s that focus and target a fixed annualized volatility. 
-Position sizes are scaled as the ratio of 10 percent forecasted volatility which is derived from models like GARCH(1,1). 
-Although this approach standardizes risk, it has certain limitations such as regime insensitivity where it assumes the risk-return as constant. 
-However in practice, during periods of bear and bull run this assumption breaks down \parencite{carver2015systematic}.During low or high volatility, 
-there might be over or underutilization of capital that misses out on trends as a static target would not capitalize the insights and adjust the target volatility.
-The fixed volatility target of 10 percent does not exploit benefits in a dynamic sense, particularly during shifts in correlations or volatility clustering. 
-Different assets and market conditions hold different volatilities which can affect the exposure based on an asset's volatility characteristics \parencite{efficiently_inefficient}.
-
-By adapting Carver's framework of volatility targeting with respect to market regimes, our strategy utilizes concepts like regression techniques and machine learning models
-to relax the the fixed 10 percent target and apply a dynamic volatility trading strategy that improves the risk-adjusted returns, measured by a higher sharpe ratio.
-Our focus is to implement the strategy on the S\&P 500, using the SPY ETF as the main asset.
+Throughout the report we will make use of different sources of data, summarized in \tabref{tab:data_set}.
+Furthermore, we will reserve data from January 2020 for our backtests and as such, will not use it in any model training or validation.
 
 \inserttable{data_table.tex}{Data Sources and Description}{tab:data_set}
 
@@ -205,7 +193,16 @@ As can be seen from the relative position of our model, it is consistently close
 \label{sec:volatility_integration}
 
 
-The results shown in section
+To develop a trading strategy from our volatility predictions, we implement a volatility targeting framework.
+This framework scales the exposure to the SPY ETF based on the ratio of the target volatility to the predicted volatility for the week.
+For example, if the predicted volatility is 20\% and the target is 10\%, we would take a position size of 0.5x the notional value of our portfolio in SPY.
+If the reverse were true, we would leverage our position 2x.
+To account for costs, we have modeled a cost to this leverage according to the prevalent interest rates in the repo market.
+
+Although so far we have used a fixed target volatility, the strength of this framework is that it allows us to standardize risk taking across different market conditions.
+\textcite{efficiently_inefficient} argues that risk-adjusted returns can be improved by adjusting allocations based on market conditions.
+To implement this advice, we develop models that attempt to take bets on the upcoming week's expected returns.
+We will then standardize this risk taking by setting higher or lower volatility targets and integrating them into our volatility targeting framework.
 
 
 
