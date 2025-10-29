@@ -90,7 +90,7 @@ def plot_with_regime_LSTM():
         strat1_returns=df['underlying_returns'],
         strat2_returns=df['net_returns'],
         strat1_name='Buy and Hold SPY',
-        strat2_name='LSTM Regime-based Target',
+        strat2_name='LSTM Based Target',
     )
 
     fig = comp.cumret_vol(

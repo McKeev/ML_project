@@ -19,6 +19,7 @@ from scipy.stats import norm
 import src.utils as utils
 from src.vol import target_volatility
 import src.HMM as hmm
+import src.LSTM as lstm
 
 # Start logger
 logger = utils.setup_logger(__name__)
@@ -49,6 +50,7 @@ class PopulateMaterials:
 
     def run(self) -> None:
         self.fixed_volatility()
+        self.LSTM()
         self.HMM()
 
     def fixed_volatility(self) -> None:
@@ -151,7 +153,11 @@ class PopulateMaterials:
 
     def LSTM(self) -> None:
         """LSTM Figures and tables"""
-        pass
+        lstm_backtets = lstm.plot_with_regime_LSTM()
+        to_figures(
+            fig=lstm_backtets,
+            filename='lstm_backtest'
+        )
 
     def HMM(self) -> None:
 
