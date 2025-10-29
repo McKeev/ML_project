@@ -100,9 +100,11 @@
 
         \vspace{0.3cm}
         
-        \hspace{0.3in}This document presents the final report for the machine learning project.
-        Using LaTeX makes us looks like we know what we're doing.
-        Let's try to mog the others please. 
+        \hspace{0.3in}
+        Market regimes and volatility levels are significant drivers of portfolio risk and return dynamics. 
+        This project introduces a custom volatility prediction model for the SPY and deploys two machine learning models to classify bull, bear and flat market regimes. 
+        Based on these outputs the model dynamically adjusts target volatility in the SPY. 
+        It finds significantly improved risk-adjusted returns versus buy-and-hold and fixed volatility target strategies.
 
     \end{minipage}
 \end{titlepage}
@@ -147,16 +149,16 @@ Furthermore, we will reserve data from January 2020 for our backtests and as suc
 Generalized Autoregressive Conditional Heteroskedasticity (GARCH) models are widely used to forecast the conditional volatility of a time series. 
 They capture volatility clusters by expressing the variance at time t as a weighted combination of the previous period's variance, return and the long-run variance rate.
 This incorporates mean reversion into the predictions. 
-Formula
+
 GARCH models perform well in smoothing out risk, but tend to react slowly to structural breaks or regime changes.
 As we aim for a dynamic volatility targeting model, this might be too slow and lead to under-over-estimation and thus too slow adjustments in our target volatility.
 
 \subsubsection{Improved Volatility Targeting}
 \label{sec:improve_vol_targeting}
 In order to provide an alternative volatility prediction we chose to fit a Ridge Regression model. It essentially tries to stabilize a normal OLS by introducing a penalty (L2) on the slope coefficient. 
-The objective of minimizing the means-squared error (MSE) + L2 penalty leads to shrinkage of large coefficients (penalizing them) and can be tuned by adjusting $\lambda$ (higher = more shrinkage, the shrinkage strength.
+The objective of minimizing the means-squared error (MSE) + L2 penalty leads to shrinkage of large coefficients (penalizing them) and can be tuned by adjusting $\lambda$ (higher = more shrinkage).
 This is particularly useful when the features exhibit strong degrees of multicollinearity, which is the case in our features.
-Formula for Ridge Regression
+
 
 %FEATURES
 We use a set of broader features to capture drivers of short-term market volatility. We use both GARCH (1,1) for daily and weekly predictions calculated from SPY log returns spanning from January 2003 to September 2025. 
@@ -253,20 +255,21 @@ Third, we quantified volatility and market uncertainty using one-week-forward GA
 In addition, we added a RSI 5 day indicator to identify overbought/oversold extremes (>60 <40) which compliments other signals on regime shifts.
 
 
-\subsubsection{LSTM Model Performance}
+\subsubsection{Results}
 \label{sec:lstmperformance}
 
 
-The in-sample performance indicates that the LSTM is able to successfully learn meaningful temporal patterns and suggests a reasonable ability to distinguish between positive and negative returns based on the used features.
+The in-sample in \tabref{tab:lstm_sample} performance indicates that the LSTM is able to successfully learn meaningful temporal patterns and suggests a reasonable ability to distinguish between positive and negative returns based on the used features.
 Shifting to the out-of-sample performance, the values drop significantly.
 While this is expected, the accuracy and AUC of both close to 0.5 suggest weak predictive power on unseen data, essentially only slightly better than randomly guessing.
 As this is common in noisy financial time series, we chose most hyperparameters relatively conservative to limit further over-fitting. 
 
 
 
-While the predictive metrics of the model seem very modest, backtesting the strategy delivers economically meaningful results, as is often the case in investment strategies.
+While the predictive metrics of the model seem very modest, backtesting the strategy delivers economically meaningful results as mentioned in \tabref{tab:lstm_performance} , as is often the case in investment strategies.
 Risk-adjusted returns (Sharpe ratio) increase significantly, particularly as the annualized volatility and maximum drawdown nearly half.
 This shows that the main strategy, dynamically adjusting the volatility target based on market conditions, works.
+\figref{fig:lstm_backtest} provides an illustration of the the strategy’s performance.
 
 \inserttable{lstm_inout_sample.tex}{LSTM Predictive Performance}{tab:lstm_sample}
 \inserttable{lstm_performance.tex}{LSTM Performance}{tab:lstm_performance}
