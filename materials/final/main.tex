@@ -181,7 +181,7 @@ By adapting Carver's framework of volatility targeting with respect to market re
 to relax the the fixed 10 percent target and apply a dynamic volatility trading strategy that improves the risk-adjusted returns, measured by a higher sharpe ratio.
 Our focus is to implement the strategy on the S\&P 500, using the SPY ETF as the main asset.
 
-%\inserttable{data_table.tex}{Data Sources and Description}{tab:test1}
+\inserttable{data_table.tex}{Data Sources and Description}{tab:data_set}
 
 %\inserttable{ridge_features.tex}{Data Sources and Description}{tab:test2}
 
@@ -239,6 +239,7 @@ In regard to data preparation the non-binary variables were scaled using the Sta
 Additionally, a sigmoid activation function is used in the final layer, mapping the model's output onto a 0-1 range which allows the interpretation as the probability of a positive next-week return.
 
 \subsubsection{Features}
+\label{sec:lstmfeatures}
 We engineered LSTM features that represent temporal dependence in the return predictions and regime transitions.
 They are split into four categories.
 Primarily, we used macroeconomic indicators like 2Y-10Y yield curve and curvature to assess monetary policy stance, growth forecasts and mid-term rate expectations. 
@@ -257,6 +258,7 @@ Shifting to the out-of-sample performance, the values drop significantly.
 While this is expected, the accuracy and AUC of both close to 0.5 suggest weak predictive power on unseen data, essentially only slightly better than randomly guessing.
 As this is common in noisy financial time series, we chose most hyperparameters relatively conservative to limit further over-fitting. 
 
+\inserttable{lstm_inout_sample.tex}{LSTM Predictive Performance}{tab:lstm_sample}
 
 \subsubsection{LSTM Strategy Performance}
 \label{sec:lstmstrategyperformance}
@@ -266,6 +268,7 @@ While the predictive metrics of the model seem very modest, backtesting the stra
 Risk-adjusted returns (Sharpe ratio) increase significantly, particularly as the annualized volatility and maximum drawdown nearly half.
 This shows that the main strategy, dynamically adjusting the volatility target based on market conditions, works.
 
+\inserttable{lstm_performance.tex}{LSTM Performance}{tab:lstm_performance}
 
 \subsubsection{Take-Away}
 \label{sec:lstmtakeaway}
