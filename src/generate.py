@@ -149,6 +149,10 @@ class PopulateMaterials:
         ax.legend()
         to_figures(fig, 'vol_target_vs_achieved')
 
+    def LSTM(self) -> None:
+        """LSTM Figures and tables"""
+        pass
+
     def HMM(self) -> None:
 
         features = hmm.features_df(
