@@ -153,7 +153,10 @@ text about this
 
 
 brag about our model
+
+
 \inserttable{fixed_vol_performance.tex}{Comparison of Fixed Volatility Strategies at a 10\% Target}{tab:fixed_vol_comparison}
+\inserttable{vol_target_test.tex}{Model Performance}{tab:vol_target_r_rmse}
 \insertfigurewidth{vol_target_vs_achieved}{Target vs Achieved Volatility}{0.7}{fig:target_vs_achieved}
 \insertfigure{ridge10_vs_spy}{Buy and Hold versus ridgeVol 10\% Target Volatility}{fig:ridge10}
 
@@ -229,8 +232,8 @@ This shows that the main strategy, dynamically adjusting the volatility target b
 \subsubsection{Take-Away}
 \label{sec:lstmtakeaway}
 The dispersion between the predictive performance of the LSTM and the strategy performance can be seen in \figref{fig:ridge10}.
-While the volatility smoothing and leveraging works, it can be seen that the LSTM regime classification seems unstable and erratic.
-This implies the need for another model that may be better suited to capture smoother/persistent regime transitions.
+While the volatility smoothing and leverage works, it can be seen that the LSTM regime classification seems erratic and not coherent as it switches weekly.
+To align with finance theories and capture smoother regime transitions, we implement Hidden Markov Model which is more coherent to capture persistent regime transitions.
 
 
 
