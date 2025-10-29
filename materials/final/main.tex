@@ -243,12 +243,13 @@ Additionally, a sigmoid activation function is used in the final layer, mapping 
 
 \subsubsection{Hyperparameters}
 \label{sec:lstmhyper}
-The LSTM model uses 32 units with tanh to account for non-linear volatility trends in 26 weeks sequence length which allows in identifying medium-term cyclical trends without overfitting.
+The LSTM model uses 32 units with tanh to account for non-linear volatility trends in 26 weeks.
+The sequence length allows in identifying medium-term cyclical trends without overfitting.
 We aim for a conservative approach and use a single layer model with a 0.4 dropout regularization along with a learning rate of 5e-4 to avoid noisy financial data.
-We keep a batch size of 64 to keep learning stable and epoch 20 with patience 3 so that we don't overtrain.
-This model is trained on 52 weeks of data with a 80-20 validation split which is retrained quarterly (12 weeks).
-This reacts to market changes whilst conserving the temporal information for forecasting. 
-We use the Adam optimizer for an effective integration.
+We keep a batch size of 64 to keep learning stable and epoch 20 with patience 3 to avoid overtraining.
+The model uses 52 weeks of data with a 80-20 validation split and is retrained quarterly (12 weeks).
+It reacts to market changes whilst conserving the temporal information for forecasting. 
+We use the standard Adam optimizer for an effective integration.
 
 
 \subsubsection{Features}
