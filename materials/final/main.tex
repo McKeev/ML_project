@@ -125,7 +125,7 @@ Based on the clear appetite for this asset, we chose to implement a risk overlay
 Our work was inspired by the volatility targeting framework developped by \textcite{carver2015systematic}.
 In his book, Carver proposes a target volatility of 10\% for equity indices which we have used as a baseline for our models.
 
-Firstly, we begin by developping a Ridge Regression model to predict weekly volatilities accurately.
+Firstly, we begin by developing a Ridge Regression model to predict weekly volatilities accurately.
 We then implement this model to test a fixed volatility targeting strategy and compare it to the buy-and-hold benchmark and a GARCH(1,1)-based volatility targeting strategy.
 Secondly, we implement a Long Short-Term Memory (LSTM) model to predict whether the next week's return will be positive or negative, and set volatility targets accordingly.
 Finally, we implement a Hidden Markov Model (HMM) to classify market regimes and set volatility targets based on the predicted regimes.
