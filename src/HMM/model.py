@@ -1,9 +1,9 @@
 """
-File Name: main.py
+File Name: model.py
 Author: Cedric McKeever
 Date: 2025-10-20
 Description:
-    Main file for Hidden Markov Model (HMM) implementation.
+Main file for Hidden Markov Model (HMM) implementation.
 """
 
 # ----------------------------------------------------------------------------
@@ -141,6 +141,7 @@ class HMMRegimePredictor:
         self.test_dates = None
         self.train_regimes = None
         self.regime_characteristics = None
+        self.regime_multipliers = None
 
     def prepare_data(
         self,
@@ -1197,15 +1198,17 @@ if __name__ == '__main__':
     model = HMMRegimePredictor(
         n_regimes=3, covariance_type='full', logger_level='WARNING'
     )
-
+    # """
+    # Not rolling
+    vol_results = model.prepare_data(example_df).fit().get_vol_targets()
+    """
     # Create rolling window predictions
     vol_results = rolling_window_predict(
         model,
         example_df,
         refit_quarters=1,
-        emphasize={'LRET': 1.01}
     )
-
+    """
     comp = backtest_target(
         vol_results
         .loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1], 'Vol_Target']
