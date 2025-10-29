@@ -269,7 +269,7 @@ As this is common in noisy financial time series, we chose most hyperparameters 
 While the predictive metrics of the model seem very modest, backtesting the strategy delivers economically meaningful results as mentioned in \tabref{tab:lstm_performance} , as is often the case in investment strategies.
 Risk-adjusted returns (Sharpe ratio) increase significantly, particularly as the annualized volatility and maximum drawdown nearly half.
 This shows that the main strategy, dynamically adjusting the volatility target based on market conditions, works.
-\figref{fig:lstm_backtest} provides an illustration of the the strategy’s performance.
+
 
 \inserttable{lstm_inout_sample.tex}{LSTM Predictive Performance}{tab:lstm_sample}
 \inserttable{lstm_performance.tex}{LSTM Performance}{tab:lstm_performance}
@@ -277,9 +277,9 @@ This shows that the main strategy, dynamically adjusting the volatility target b
 
 \subsubsection{Take-Away}
 \label{sec:lstmtakeaway}
-The dispersion between the predictive performance of the LSTM and the strategy performance can be seen in \figref{fig:ridge10}.
+The dispersion between the predictive performance of the LSTM and the strategy performance can be seen in \figref{fig:lstm_backtest}.
 While the volatility smoothing and leverage works, it can be seen that the LSTM regime classification seems erratic and not coherent as it switches weekly.
-To align with finance theories and capture smoother regime transitions, we implement Hidden Markov Model which is more coherent to capture persistent regime transitions.
+To align with finance theories and capture smoother regime transitions, we implement a Hidden Markov Model which is more coherent to capture persistent regime transitions.
 
 
 
