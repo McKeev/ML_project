@@ -239,7 +239,6 @@ These regime/volatility targets then are used as inputs to the overlay strategy 
 
 The LSTM model was implemented on Google Colab to assure seamless execution with the TensorFlow library.
 In regard to data preparation the non-binary variables were scaled using the StandardScaler, fitted on the training set only and later applied to the validation set. 
-\tabref{tab:hmm_performance} summarizes and explains the chosen hyperparameters for the LSTM model.
 Additionally, a sigmoid activation function is used in the final layer, mapping the model's output onto a 0-1 range which allows the interpretation as the probability of a positive next-week return.
 
 \subsubsection{Hyperparameters}
