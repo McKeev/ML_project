@@ -11,6 +11,7 @@
 \onehalfspacing  % 1.5 line spacing
 \usepackage{parskip}
 \usepackage{float}
+\usepackage[bottom]{footmisc}  % Force footnotes to bottom of page
 
 % Packages for graphics and figures
 \usepackage{graphicx}
@@ -174,7 +175,7 @@ Although this approach standardizes risk, it has certain limitations such as reg
 However in practice, during periods of bear and bull run this assumption breaks down \parencite{carver2015systematic}.During low or high volatility, 
 there might be over or underutilization of capital that misses out on trends as a static target would not capitalize the insights and adjust the target volatility.
 The fixed volatility target of 10 percent does not exploit benefits in a dynamic sense, particularly during shifts in correlations or volatility clustering. 
-Different assets and market conditions hold different volatilities which can affect the exposure based on an asset’s volatility characteristics \parencite{efficiently_inefficient}.
+Different assets and market conditions hold different volatilities which can affect the exposure based on an asset's volatility characteristics \parencite{efficiently_inefficient}.
 
 By adapting Carver's framework of volatility targeting with respect to market regimes, our strategy utilizes concepts like regression techniques and machine learning models
 to relax the the fixed 10 percent target and apply a dynamic volatility trading strategy that improves the risk-adjusted returns, measured by a higher sharpe ratio.
@@ -214,8 +215,61 @@ As such, it is important that these predictions be as accurate as possible.
 
 
 
-\subsection{HMM}
+\subsection{Long Short-Term Memory (LSTM)}
+\label{sec:lstm}
+
+
+
+The LSTM is a form of a Recurrent Neural Network (RNN) specifically useful to capture long-term dependencies in sequential (time-series) data.
+It addresses the vanishing gradient issue by using input, forget and output “gates” to include or omit information.
+This allows the model to learn both temporal dependencies and non-linear relationships, making it particularly useful for predicting regimes or directions in future data.
+
+We deploy the LSTM to build upon our baseline volatility prediction model, training it to learn from a weekly binary target variable that indicates whether the next week's return will be positive or negative.
+We then use this probability and a rolling window standardization to assign a volatility target based on the likelihood of the following week having a positive return.
+These regime/volatility targets then are used as inputs to the overlay strategy defined earlier.
+
+
+\subsubsection{Technical Implementation}
+\label{sec:lstmtech}
+
+
+The LSTM model was implemented on Google Colab to assure seamless execution with the TensorFlow library.
+In regard to data preparation the non-binary variables were scaled using the StandardScaler, fitted on the training set only and later applied to the validation set. 
+\tabref{tab:test} summarizes and explains the chosen hyperparameters for the LSTM model.
+Additionally, a sigmoid activation function is used in the final layer, mapping the model's output onto a 0-1 range which allows the interpretation as the probability of a positive next-week return.
+
+
+\subsubsection{LSTM Predictive Performance}
+\label{sec:lstmperformance}
+
+
+The in-sample performance indicates that the LSTM is able to successfully learn meaningful temporal patterns and suggests a reasonable ability to distinguish between positive and negative returns based on the used features.
+Shifting to the out-of-sample performance, the values drop significantly.
+While this is expected, the accuracy and AUC of both close to 0.5 suggest weak predictive power on unseen data, essentially only slightly better than randomly guessing.
+As this is common in noisy financial time series, we chose most hyperparameters relatively conservative to limit further over-fitting. 
+
+
+\subsubsection{LSTM Strategy Performance}
+\label{sec:lstmstrategyperformance}
+
+
+While the predictive metrics of the model seem very modest, backtesting the strategy delivers economically meaningful results, as is often the case in investment strategies.
+Risk-adjusted returns (Sharpe ratio) increase significantly, particularly as the annualized volatility and maximum drawdown nearly half.
+This shows that the main strategy, dynamically adjusting the volatility target based on market conditions, works.
+
+
+\subsubsection{Take-Away}
+\label{sec:lstmtakeaway}
+The dispersion between the predictive performance of the LSTM and the strategy performance can be seen in \figref{fig:ridge10}.
+While the volatility smoothing and leveraging works, it can be seen that the LSTM regime classification seems unstable and erratic.
+This implies the need for another model that may be better suited to capture smoother/persistent regime transitions.
+
+
+
+\subsection{Hidden Markov Model}
 \label{sec:hmm}
+
+
 
 How do hidden markov models work ?, why is it a good fit here ?
 
@@ -233,10 +287,11 @@ We fitted the model on data from 2003 to 2019, setting it to allow three states.
 This allows a good balance between interpretability and complexity, allowing the model to capture bull, bear and neutral regimes without overfitting.
 Before the model can be used to set volatility targets, we need to interpret the states and their interplay.
 We can do this by looking at the emissions of each state and how they relate to the observed market conditions.
-As shown in \figref{fig:hmm_state_diagram}, we can visualise the states and their transition probabilities.
+As shown in \figref{fig:hmm_state_diagram}, we can visualise the states, their transition probabilities and emissions
+\footnote{Although each feature has its own emission distribution, we only show returns for clarity}.
 Regime 0 appears as a low-volatility and positive-return state, which we can interpret as a bull market.
 Regime 1 seems more normally distributed around zero, with higher volatility. As such, we should take less risk in this regime.
-Finally, Regime 2 exhibits negative returns; a clear indicator of a bear market.
+Finally, Regime 2 exhibits negative returns; a clear indicator of a bear market and our lowest risk target.
 
 \insertfigure{hmm_transition.pdf}{HMM State Diagram, Training Data}{fig:hmm_state_diagram}
 
