@@ -133,8 +133,6 @@ Furthermore, we will reserve data from January 2020 for our backtests and as suc
 
 \inserttable{data_table.tex}{Data Sources and Description}{tab:data_set}
 
-%\inserttable{ridge_features.tex}{Data Sources and Description}{tab:test2}
-
 
 
 \section{Volatility Targeting}
@@ -147,7 +145,7 @@ Furthermore, we will reserve data from January 2020 for our backtests and as suc
 \subsubsection{GARCH Model}
 \label{sec:garch}
 Generalized Autoregressive Conditional Heteroskedasticity (GARCH) models are widely used to forecast the conditional volatility of a time series. 
-It captures volatility clusters by expressing the variance at time t as a weighted combination of the previous period’s variance, return and the long-run variance rate.
+They capture volatility clusters by expressing the variance at time t as a weighted combination of the previous period's variance, return and the long-run variance rate.
 This incorporates mean reversion into the predictions. 
 Formula
 GARCH models perform well in smoothing out risk, but tend to react slowly to structural breaks or regime changes.
@@ -156,7 +154,7 @@ As we aim for a dynamic volatility targeting model, this might be too slow and l
 \subsubsection{Improved Volatility Targeting}
 \label{sec:improve_vol_targeting}
 In order to provide an alternative volatility prediction we chose to fit a Ridge Regression model. It essentially tries to stabilize a normal OLS by introducing a penalty (L2) on the slope coefficient. 
-The objective of minimizing the means-squared error (MSE) + L2 penalty leads to shrinkage of large coefficients (penalizing them) and can be tuned by adjusting 𝜆 (higher = more shrinkage, the shrinkage strength.
+The objective of minimizing the means-squared error (MSE) + L2 penalty leads to shrinkage of large coefficients (penalizing them) and can be tuned by adjusting $\lambda$ (higher = more shrinkage, the shrinkage strength.
 This is particularly useful when the features exhibit strong degrees of multicollinearity, which is the case in our features.
 Formula for Ridge Regression
 
@@ -167,26 +165,26 @@ Similarly, we used the VIX, measuring expected future volatility based on option
 Further, we incorporated two binary variables, one indicating whether there was an announced FOMC meeting in the following week and a feature indicating whether it is a month with a particularly high number of earning reports (January, April, July or October), leading to potential volatility.
 
 %FITTING AND TUNING
-As weekly returns are time-series data we fit our regression model with a time-aware cross-validation, using an expanding window. 
+As weekly returns are time-series data we fit our regression model with a time-aware cross-validation, using an expanding window.
 Starting in 2009 we reserved two years as warm up for the GARCH models and started the yearly expanding window in 2011 until 2019, leaving us with a test set from 2020 until September 2025. 
-The 𝜆 was tuned by testing a range of inputs and choosing the one with the lowest out of sample MSE.
+The $\lambda$ was tuned by testing a range of inputs and choosing the one with the lowest validation MSE.
 
 \subsection{Model Performance}
 \label{sec:vol_performance}
 
-The in-sample and out-of-sample predictive power of our volatility prediction model, measured by R2 indicates stable explanatory power with limited overfitting. 
+The in-sample and out-of-sample predictive power of our volatility prediction model (\tabref{tab:vol_target_r_rmse}), measured by R2 indicates stable explanatory power without overfitting. 
 The increase in MSE is expected in noisy weekly volatility data but confirms consistent generalization. 
 Applying a fixed volatility target of 10\% and running a backtest shows how both models improve risk-adjusted returns. 
 The concrete implementation will be explained below.
 
-The significant outperformance of our model vs. the GARCH model in achieving a specific volatility target can be seen from \figref{fig:target_vs_achieved}..
+\inserttable{vol_target_test.tex}{Model Performance}{tab:vol_target_r_rmse}
+
+The significant outperformance of our model vs. the GARCH model in achieving a specific volatility target can be seen from \figref{fig:target_vs_achieved}.
 This figure plots the volatility target (straight line) versus the achieved volatility by the two models.
 As can be seen from the relative position of our model, it is consistently closer to the given volatility target.
 
-\inserttable{vol_target_test.tex}{Model Performance}{tab:vol_target_r_rmse}
-\inserttable{fixed_vol_performance.tex}{Comparison of Fixed Volatility Strategies at a 10\% Target}{tab:fixed_vol_comparison}
 \insertfigurewidth{vol_target_vs_achieved}{Target vs Achieved Volatility}{0.7}{fig:target_vs_achieved}
-\insertfigure{ridge10_vs_spy}{Buy and Hold versus ridgeVol 10\% Target Volatility}{fig:ridge10}
+
 
 
 \subsection{Integrating Volatility Targeting With Other Strategies}
