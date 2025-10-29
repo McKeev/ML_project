@@ -111,63 +111,12 @@
 \tableofcontents
 \newpage
 
-\section{How to use TeX}
-\label{sec:tex_intro}
-
-This section teaches you dummies how to use LaTeX for document preparation.
-
-\subsection{Basics}
-
-You can make things \textbf{bold}, \textit{italicized}, or \underline{underlined}. \\
-You can go to the line with {\textbackslash\textbackslash}.
-
-New paragraphs are created by leaving a blank line between text blocks.
-However, make sure that in the `tex' file (notice the way I quote), you go to the line every sentence (for version control).
-
-For full quotation, do ``this''.
-Go to next page with \textbackslash newpage.
-
-\subsubsection{Example sub-subsection}
-
-Any other questions, ask AI haha.
-
-\subsection{Citations}
-
-To cite a reference, simply do like this \parencite{efficiently_inefficient}.
-Or can also do this \textcite{emvpaper2019}.
-Or even like this \cite{carver2015systematic}.
-I recommend using \href{https://www.scribbr.com/}{Scribbr} for help with citations (export to BibLaTeX).
-
-\subsection{Lists}
-
-You can create itemized lists:
-
-\begin{itemize}
-    \item FOMC data
-    \item Parkinson volatility
-    \item SPY features and technical indicators
-\end{itemize}
-
-\newpage
-\subsection{Figures}
-
-You can create figures like this (and refer to them like this \figref{fig:example}):
-
-% \insertfigure{path}{width}{caption}{label}
-\insertfigure{garch10_vs_spy.pdf}{Example plot caption}{fig:example}
-
-The figure file \texttt{example\_figure.png} should be located in the \texttt{figures} folder.
-
-\subsection{Tables}
-You can create tables like this (and refer to them like this \tabref{tab:test}):
-
-
-\inserttable{test_table.tex}{Example imported table}{tab:test}
 
 % ==================== ACTUAL DOCUMENT ====================
-\newpage
 \section{Introduction}
 \label{sec:introduction}
+
+
 
 Conventional volatility trading strategies leverage framework`s that focus and target a fixed annualized volatility. 
 Position sizes are scaled as the ratio of 10 percent forecasted volatility which is derived from models like GARCH(1,1). 
@@ -187,26 +136,33 @@ Our focus is to implement the strategy on the S\&P 500, using the SPY ETF as the
 
 
 
-
-
-
-
-
-
-
-
-\section{Volatility Prediction}
+\section{Volatility Targeting}
 \label{sec:volatility}
 
-Volatility prediction is a crucial component of our trading strategy.
-As such, it is important that these predictions be as accurate as possible.
 
 
+\subsection{Predicting Volatility}
+\label{sec:volatility_prediction}
+
+
+text about this
+
+
+\subsection{Model Performance}
+\label{sec:vol_performance}
+
+
+brag about our model
 \inserttable{fixed_vol_performance.tex}{Comparison of Fixed Volatility Strategies at a 10\% Target}{tab:fixed_vol_comparison}
-
 \insertfigurewidth{vol_target_vs_achieved}{Target vs Achieved Volatility}{0.7}{fig:target_vs_achieved}
-
 \insertfigure{ridge10_vs_spy}{Buy and Hold versus ridgeVol 10\% Target Volatility}{fig:ridge10}
+
+
+\subsection{Integrating Volatility Targeting With Other Strategies}
+\label{sec:volatility_integration}
+
+
+The results shown in section
 
 
 
@@ -235,7 +191,7 @@ These regime/volatility targets then are used as inputs to the overlay strategy 
 
 The LSTM model was implemented on Google Colab to assure seamless execution with the TensorFlow library.
 In regard to data preparation the non-binary variables were scaled using the StandardScaler, fitted on the training set only and later applied to the validation set. 
-\tabref{tab:test} summarizes and explains the chosen hyperparameters for the LSTM model.
+\tabref{tab:hmm_performance} summarizes and explains the chosen hyperparameters for the LSTM model.
 Additionally, a sigmoid activation function is used in the final layer, mapping the model's output onto a 0-1 range which allows the interpretation as the probability of a positive next-week return.
 
 \subsubsection{Features}
