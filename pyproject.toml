@@ -38,4 +38,4 @@ package-mode = true
 packages = [{ include = "src", from = "." }]
 
 [tool.poetry.scripts]
-targetting = "src.vol.targetting:main"
+generate = "src.generate:main"

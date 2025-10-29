@@ -16,6 +16,7 @@ import pandas as pd
 # Local Imports
 import src.utils as utils
 from src.vol import target_volatility
+import src.HMM as hmm
 
 # Start logger
 logger = utils.setup_logger(__name__)
@@ -43,6 +44,10 @@ class PopulateMaterials:
 
     def __init__(self) -> None:
         pass
+
+    def run(self) -> None:
+        self.fixed_volatility()
+        self.HMM()
 
     def fixed_volatility(self) -> None:
 
@@ -146,6 +151,35 @@ class PopulateMaterials:
         ax.legend()
         to_figures(fig, 'vol_target_vs_achieved')
 
+    def HMM(self) -> None:
+
+        features = hmm.features_df(
+            ['LRET', 'SLOPE_2Y_10Y', 'VOLUME', 'RealVol',
+             'GARCH_1W', 'VIX_CHG', 'DIST_MA1m', 'DIST_MA1y']
+        )
+
+        # --------------------------- Fixed Regime ----------------------------
+        fixed_model = hmm.HMMRegimePredictor(n_regimes=3)
+        fixed_model.prepare_data(features).fit()  # Fit model
+
+        training_states = fixed_model.regime_characteristics
+
+        # Make df of training regimes - extract only 'mean' values
+        training_states_df = pd.DataFrame(training_states).map(
+            lambda x: x['mean'] if isinstance(x, dict) else x
+        )
+        training_states_df.index.name = 'Feature'
+        training_states_df.columns = [
+            f'Regime {i}' for i in training_states_df.columns
+        ]
+
+        to_tables(
+            training_states_df.loc[['LRET', 'RealVol']],
+            'hmm_fixed_train_regimes',
+            include_index=True
+        )
+
+
 # ============================= FUNCTIONS ====================================
 # ----------------------------------------------------------------------------
 
@@ -198,9 +232,14 @@ def to_tables(
     logger.info(f"Saved table as {filename}.tex")
 
 
+def main() -> None:
+    populate = PopulateMaterials()
+    populate.run()
+
+
 # ----------------------------------------------------------------------------
 # =============================== MAIN =======================================
 # ----------------------------------------------------------------------------
 if __name__ == '__main__':
-    pop = PopulateMaterials()
-    pop.fixed_volatility()
+    populate = PopulateMaterials()
+    populate.HMM()

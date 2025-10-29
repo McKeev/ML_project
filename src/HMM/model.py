@@ -207,10 +207,10 @@ class HMMRegimePredictor:
             )
             train_X = pd.DataFrame(
                 train_X, columns=self.feature_cols
-            ).fillna(method='ffill').fillna(0).values
+            ).ffill().fillna(0).values
             test_X = pd.DataFrame(
                 test_X, columns=self.feature_cols
-            ).fillna(method='ffill').fillna(0).values
+            ).ffill().fillna(0).values
 
         self.train_X, self.test_X, self.train_dates, self.test_dates = (
             train_X, test_X, train_dates, test_dates
@@ -969,7 +969,7 @@ def plot_with_regime(
         for start, end, color in to_colour:
             ax.axvspan(start, end, color=color, alpha=0.2)
 
-    plt.show()
+    return fig
 
 
 def test_performance(
