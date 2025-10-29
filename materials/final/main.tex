@@ -156,7 +156,7 @@ As we aim for a dynamic volatility targeting model, this might be too slow and l
 \subsubsection{Improved Volatility Targeting}
 \label{sec:improve_vol_targeting}
 In order to provide an alternative volatility prediction we chose to fit a Ridge Regression model. It essentially tries to stabilize a normal OLS by introducing a penalty (L2) on the slope coefficient. 
-The objective of minimizing the means-squared error (MSE) + L2 penalty leads to shrinkage of large coefficients (penalizing them) and can be tuned by adjusting $\lambda$ (higher = more shrinkage, the shrinkage strength.
+The objective of minimizing the means-squared error (MSE) + L2 penalty leads to shrinkage of large coefficients (penalizing them) and can be tuned by adjusting $\lambda$ (higher = more shrinkage).
 This is particularly useful when the features exhibit strong degrees of multicollinearity, which is the case in our features.
 
 
