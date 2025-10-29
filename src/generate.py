@@ -12,7 +12,9 @@ The main entry point to generate tables and figures for the report
 # First Party Imports
 # Third Party Imports
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
+from scipy.stats import norm
 # Local Imports
 import src.utils as utils
 from src.vol import target_volatility
@@ -178,6 +180,211 @@ class PopulateMaterials:
             'hmm_fixed_train_regimes',
             include_index=True
         )
+
+        # Produce transition figure (save yourself from reading this) ---------
+
+        trans_matrix = fixed_model.hmm_model.transmat_
+
+        # Create network diagram with bubbles and arrows
+        fig, (ax1, ax2) = plt.subplots(
+            2, 1, figsize=(14, 8),
+            gridspec_kw={'height_ratios': [1.5, 1], 'hspace': 0.15}
+        )
+        ax = ax1  # Use ax1 for the transition diagram
+        ax.set_aspect('equal')
+        ax.axis('off')
+
+        # Position regimes horizontally
+        n = fixed_model.n_regimes
+        spacing = 4.5
+        positions = [(i * spacing, 0) for i in range(n)]
+
+        # Draw bubbles (regimes)
+        bubble_radius = 0.7
+        bubble_colors = ['lightgreen', 'lightblue', 'lightcoral']
+        edge_colors = ['darkgreen', 'darkblue', 'darkred']
+        for i, (x, y) in enumerate(positions):
+            circle = plt.Circle(
+                (x, y), bubble_radius, color=bubble_colors[i],
+                ec=edge_colors[i], linewidth=2, zorder=3
+            )
+            ax.add_patch(circle)
+            ax.text(
+                x, y, f'Regime {i}',
+                ha='center', va='center',
+                fontsize=12, fontweight='bold', zorder=4
+            )
+
+        # Draw arrows for transitions
+        for i in range(n):
+            for j in range(n):
+                prob = trans_matrix[i, j]
+                if i == j:
+                    # Self-loop (curved arrow above the node)
+                    x, y = positions[i]
+                    # Start from top of bubble, end at top of bubble
+                    start_x = x - bubble_radius * 0.7
+                    start_y = y + bubble_radius * 0.7
+                    end_x = x + bubble_radius * 0.7
+                    end_y = y + bubble_radius * 0.7
+                    ax.annotate(
+                        '', xy=(end_x, end_y), xytext=(start_x, start_y),
+                        arrowprops=dict(
+                            arrowstyle='->', lw=1.8,
+                            color='gray', connectionstyle='arc3,rad=-0.7'
+                        )
+                    )
+                    # Add label above the loop
+                    ax.text(
+                        x, y + 1.0, f'{prob*100:.1f}%',
+                        fontsize=11, ha='center',
+                        bbox=dict(boxstyle='round,pad=0.3',
+                                  facecolor='white', alpha=0.8)
+                    )
+                else:
+                    # Arrow between different regimes
+                    x1, y1 = positions[i]
+                    x2, y2 = positions[j]
+                    # Adjust start/end to bubble edges
+                    dx, dy = x2 - x1, y2 - y1
+                    dist = (dx**2 + dy**2)**0.5
+                    x1_adj = x1 + bubble_radius * dx / dist
+                    y1_adj = y1 + bubble_radius * dy / dist
+                    x2_adj = x2 - bubble_radius * dx / dist
+                    y2_adj = y2 - bubble_radius * dy / dist
+
+                    # Special handling for long-distance transitions (0<->2)
+                    if abs(j - i) > 1:
+                        # Route above for 0->2, below for 2->0
+                        offset = 0.5 if i < j else -0.5
+                        rad = -0.3 if i < j else -0.3
+                    else:
+                        # Adjacent regimes: offset to avoid overlap
+                        offset = 0.2 if i < j else -0.2
+                        rad = offset * 0
+
+                    # Draw arrow with curvature
+                    ax.annotate(
+                        '', xy=(x2_adj, y2_adj + offset),
+                        xytext=(x1_adj, y1_adj + offset),
+                        arrowprops=dict(
+                            arrowstyle='->', lw=1.8,
+                            color='gray', alpha=1,
+                            connectionstyle=f'arc3,rad={rad}'
+                        )
+                    )
+                    # Add probability label at midpoint
+                    mid_x = (x1_adj + x2_adj) / 2
+                    # Adjust label position for long-distance transitions
+                    if abs(j - i) > 1:
+                        label_offset = 1.6 if i < j else -1.5
+                    else:
+                        label_offset = offset
+                    mid_y = (y1_adj + y2_adj) / 2 + label_offset
+                    ax.text(
+                        mid_x, mid_y, f'{prob*100:.1f}%',
+                        fontsize=11, ha='center',
+                        bbox=dict(boxstyle='round,pad=0.3',
+                                  facecolor='white', alpha=0.8)
+                    )
+
+        ax.set_xlim(-1, (n-1) * spacing + 1)
+        ax.set_ylim(-2, 2)
+
+        # ADD PLOT FOR EMISSIONS BELOW --------------------------------
+        # Histogram of LRET distributions by regime
+
+        # Get mean and std values from training_states
+        lret_means = [training_states[i]['LRET']['mean'] for i in range(n)]
+        lret_stds = [training_states[i]['LRET']['std'] for i in range(n)]
+
+        # Create x range that covers all distributions
+        all_means_stds = [(m, s) for m, s in zip(lret_means, lret_stds)]
+        x_min = min(m - 3*s for m, s in all_means_stds)
+        x_max = max(m + 3*s for m, s in all_means_stds)
+        x_range = np.linspace(x_min, x_max, 500)
+
+        # Plot distribution for each regime
+        for i in range(n):
+            mean = lret_means[i]
+            std = lret_stds[i]
+
+            # Calculate PDF
+            pdf = norm.pdf(x_range, mean, std)
+
+            # Plot filled distribution
+            ax2.fill_between(
+                x_range, pdf,
+                alpha=0.4,
+                color=bubble_colors[i],
+                label=f'Regime {i}'
+            )
+            # Plot outline
+            ax2.plot(
+                x_range, pdf,
+                color=edge_colors[i],
+                linewidth=2
+            )
+
+        ax2.set_xlabel('Log Returns (LRET)', fontsize=11)
+        ax2.axvline(x=0, color='black', linewidth=0.8, linestyle='--')
+
+        # Remove y-axis and spines
+        ax2.spines['top'].set_visible(False)
+        ax2.spines['right'].set_visible(False)
+        ax2.spines['left'].set_visible(False)
+        ax2.spines['bottom'].set_visible(True)
+        ax2.get_yaxis().set_visible(False)
+
+        # Constrain ax2 width
+        ax2.set_xlim(x_min, x_max)
+
+        # Adjust ax2 position to center it and make it narrower
+        pos1 = ax1.get_position()
+        pos2 = ax2.get_position()
+        # Make ax2 narrower (60% of ax1 width) and center it
+        width_factor = 0.6
+        new_width = pos1.width * width_factor
+        left_offset = (pos1.width - new_width) / 2
+        ax2.set_position([
+            pos1.x0 + left_offset,
+            pos2.y0,
+            new_width,
+            pos2.height
+        ])
+
+        # Add arrows from nodes to distributions (emission arrows)
+        from matplotlib.patches import ConnectionPatch
+
+        for i in range(n):
+            node_x, node_y = positions[i]
+            mean = lret_means[i]
+
+            # Adjust horizontal position for edge regimes
+            if i == 0:
+                target_x = mean - 3  # Shift left for regime 0
+            elif i == 2:
+                target_x = mean + 3  # Shift right for regime 2
+            else:
+                target_x = mean  # Keep centered for regime 1
+
+            # Create connection from bottom of node to top of distribution
+            con = ConnectionPatch(
+                xyA=(node_x, node_y - bubble_radius),
+                coordsA=ax1.transData,
+                xyB=(target_x, ax2.get_ylim()[1] * 1.00),
+                coordsB=ax2.transData,
+                arrowstyle='-|>',
+                linestyle='--',
+                lw=3,
+                color=edge_colors[i],
+                alpha=0.3,
+                zorder=0
+            )
+            fig.add_artist(con)
+
+        plt.tight_layout()
+        to_figures(fig, 'hmm_transition')
 
 
 # ============================= FUNCTIONS ====================================
