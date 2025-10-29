@@ -16,14 +16,16 @@ import pandas as pd
 import matplotlib.pyplot as plt
 # Local Imports
 from src.vol import target_volatility
+from src.vol import backtest_target
 import src.utils as utils
+
 
 # ----------------------------------------------------------------------------
 # ============================= CONSTANTS ====================================
 # ----------------------------------------------------------------------------
 
 
-_DIR_ = utils.ROOT / 'src' / 'RNN'
+_DIR_ = utils.ROOT / 'src' / 'LSTM'
 
 
 # ----------------------------------------------------------------------------
@@ -79,6 +81,10 @@ def plot_with_regime_LSTM():
     df = target_volatility(
         vol_target=predictions,
     )
+
+    strat = backtest_target(predictions)
+
+    print(strat.performance_table())
 
     comp = utils.CompareStrategies(
         strat1_returns=df['underlying_returns'],
