@@ -305,7 +305,7 @@ This allows a good balance between interpretability and complexity, allowing the
 Before the model can be used to set volatility targets, we need to interpret the states and their interplay.
 We can do this by looking at the emissions of each state and how they relate to the observed market conditions.
 As shown in \figref{fig:hmm_state_diagram}, we can visualise the states, their transition probabilities and emissions
-\footnote{Although each feature has its own emission distribution, we only show returns for clarity}.
+\footnote{Although each feature has its own emission distribution, we only show returns for simplicity.}.
 Regime 0 appears as a low-volatility and positive-return state, which we can interpret as a bull market.
 Regime 1 seems more normally distributed around zero, with higher volatility. As such, we should take less risk in this regime.
 Finally, Regime 2 exhibits negative returns; a clear indicator of a bear market and our lowest risk target.
@@ -317,7 +317,7 @@ To avoid lookahead bias, it is important that we only use information available 
 At each step, we use the forward-backward algorithm to infer the most probable current state given all past observations.
 From this current most probable state, we can propagate the current state distribution forward using the Markov transition matrix (incorporated with the current features).
 This results in an estimate of the probabilities of each regime being the next state.
-Together with targets multipliers of 1.5, 1 and 0.5 for respective regimes, we produce a probability-weighed multiplier for our base target volatility of 10\%.
+Together with targets multipliers of 1.5x, 1.0x and 0.5x for respective regimes, we produce a probability-weighed multiplier for our base target volatility of 10\%.
 This approach allows for more nuance than a simple most-likely-state approach, and helps cope with uncertainty.
 
 % ALTERNATE APPROACH
@@ -325,12 +325,35 @@ A core assumption in the model suggested above is that regimes are persistent an
 However, \textcite{Andreou2009structbreak} observe that financial time series often experience structural breaks, leading to abrupt changes in regime dynamics.
 The consequences of such breaks could be significant and render a previously well-fitted model obsolete.
 To address this, we also implement a rolling window approach.
-To implement this, we refit the HMM model every quarter using a rolling window of the past 10 years (520 weeks) of data.
+To implement this, we refit the HMM model (using the same 10\% target and multipliers) every quarter using a rolling window of the past 10 years (520 weeks) of data.
 Notably, it would be impractical to interpret the fit regimes every time and as such, this process needs to be systematized.
 We accomplish this by ranking regimes based on their Sharpe Ratios over the training window.
 Because we use a volatility targeting strategy, it is more important to consider risk-adjusted returns rather than raw returns.
 
 
+\subsubsection{Results}
+\label{sec:hmmresults}
+
+
+% DESCRIBING
+\tabref{tab:hmm_performance} presents the performance metrics for both HMM-based strategies against the Buy and Hold SPY benchmark during our 2020-2025 backtesting period.
+Evidently, both strategies outperform the benchmark on a risk-adjusted basis, with the base HMM strategy performing best.
+Although both strategies deliver lower annualized returns than the benchmark, their risk mitigation benefits are clear.
+The annualized volatilities are significantly lower, but more importantly, the maximum drawdowns are nearly cut in three compared to the benchmark.
+This benefit is not captured fully by the Sharpe Ratio, but is crucial for real-world investors.
+Indeed, this is the true strength of our system: its ability to mitigate tail risk during market downturns.
+
+\inserttable{hmm_performance.tex}{Performance Metrics for HMM Strategies}{tab:hmm_performance}
+
+% SIGNAL DISTRIBUTION
+Despite the one shot HMM performing better than the rolling window variant, we still have a preference for the rolling window approach.
+This is because the rolling window approach allows the model to adapt to changing market dynamics, which we believe is beneficial in the long run.
+Furthermore, the rolling window approach produces smoother regimes.
+The one shot HMM went risk-off for most of the testing period (69.9\% of the time), missing out on some bull runs.
+In contrast, the rolling window HMM spent only 45.9\% of the time in the lowest risk regime and exhibited more balanced regime allocations overall.
+\figref{fig:hmm_backtest} provides an illustration of the the strategy's performance, highlighting its stable regime predictions.
+
+\insertfigure{hmm_backtest.pdf}{HMM Vol Targeting Strategy with Non-stationary Regimes}{fig:hmm_backtest}
 
 \section{Conclusion}
 \label{sec:conclusion}

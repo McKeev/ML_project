@@ -399,7 +399,7 @@ class PopulateMaterials:
             results_fixed['underlying_returns'],
             results_fixed['net_returns'],
             strat1_name='Buy and Hold SPY',
-            strat2_name='HMM Strategy (Fixed)',
+            strat2_name='HMM, One Shot',
         )
 
         # Now for dynamic regime
@@ -420,7 +420,7 @@ class PopulateMaterials:
             results_dynamic['underlying_returns'],
             results_dynamic['net_returns'],
             strat1_name='Buy and Hold SPY',
-            strat2_name='HMM Strategy (Dynamic)',
+            strat2_name='HMM, 10Y',
         )
 
         # Create performance table
@@ -432,6 +432,18 @@ class PopulateMaterials:
         to_tables(
             df=hmm_perf_table,
             filename='hmm_performance',
+        )
+
+        # Generating the backtest figure
+        hmm_backtest = hmm.plot_with_regime(
+            vol_results=vol_dynamic,
+            backtest=dynamic_comp,
+            leverage=results_dynamic['leverage'],
+        )
+
+        to_figures(
+            fig=hmm_backtest,
+            filename='hmm_backtest'
         )
 
 
