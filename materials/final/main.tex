@@ -266,7 +266,16 @@ To align with finance theories and capture smoother regime transitions, we imple
 \label{sec:hmmintro}
 
 
-How do hidden markov models work ?, why is it a good fit here ?
+Economies and markets have long been observed to be cyclical, transitioning between periods of growth and contractions.
+These cycles are of particular interest to investors, as they often correspond to changes in asset return distributions and risk characteristics.
+Hidden Markov Models (HMMs) are perfect candidates to model such behavior, as they assume that unobservable states dictate the observed data.
+For example, \textcite{hamilton1989} proposes this approach to model post-war US GNP growth.
+Under the HMM framework, variables are assumed to be subject to different emissions based on the current hidden state.
+
+This is attractive for our use case, as these states tend to be rather smooth and persistent over time, allowing for more stable regime classification.
+Furthermore, HMMs provide more interpretability compared to black-box models like LSTMs, which is important in a real-world context.
+Interpretability is desirable when deploying trading strategies, as it allows for us to know why decisions are made and to determine whether they make sense.
+Attaching this to our volatility targeting framework, we can build a strategy that dynamically adjusts its risk exposure based on predicted market conditions.
 
 
 \subsubsection{Model Description}
