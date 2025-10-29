@@ -229,7 +229,7 @@ Third, we quantified volatility and market uncertainty using one-week-forward GA
 In addition, we added a RSI 5 day indicator to identify overbought/oversold extremes (>60 <40) which compliments other signals on regime shifts.
 
 
-\subsubsection{LSTM Predictive Performance}
+\subsubsection{LSTM Model Performance}
 \label{sec:lstmperformance}
 
 
@@ -240,15 +240,13 @@ As this is common in noisy financial time series, we chose most hyperparameters 
 
 \inserttable{lstm_inout_sample.tex}{LSTM Predictive Performance}{tab:lstm_sample}
 
-\subsubsection{LSTM Strategy Performance}
-\label{sec:lstmstrategyperformance}
-
 
 While the predictive metrics of the model seem very modest, backtesting the strategy delivers economically meaningful results, as is often the case in investment strategies.
 Risk-adjusted returns (Sharpe ratio) increase significantly, particularly as the annualized volatility and maximum drawdown nearly half.
 This shows that the main strategy, dynamically adjusting the volatility target based on market conditions, works.
 
 \inserttable{lstm_performance.tex}{LSTM Performance}{tab:lstm_performance}
+\insertfigure{lstm_backtest.pdf}{LSTM Vol Targeting Strategy}{fig:lstm_backtest}
 
 \subsubsection{Take-Away}
 \label{sec:lstmtakeaway}
