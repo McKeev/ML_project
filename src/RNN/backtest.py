@@ -35,7 +35,7 @@ _DIR_ = utils.ROOT / 'src' / 'RNN'
 
 def main() -> None:
     predictions = pd.read_csv(
-        _DIR_ / 'lstm_regime_values.csv',
+        _DIR_ / 'lstm_regime_values_final.csv',
         parse_dates=['Date'],
         index_col='Date'
     )['Regime']
