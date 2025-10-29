@@ -76,10 +76,10 @@
     \vspace{1cm}
     
     {\large
-    Pratardan Agarwal (AXXXXXXX)\\
-    Christian Masek (AXXXXXXX)\\
-    Cedric McKeever (AXXXXXXX)\\
-    Parinistha Narula (AXXXXXXX)\par}
+    Pratardan Agarwal (A0306243N)\\
+    Christian Masek (A0306229H)\\
+    Cedric McKeever (A0271312U)\\
+    Parinistha Narula (A0306407L)\par}
     \vspace{0.8cm}
     
     {\large National University of Singapore\par}
@@ -153,7 +153,7 @@ You can create itemized lists:
 You can create figures like this (and refer to them like this \figref{fig:example}):
 
 % \insertfigure{path}{width}{caption}{label}
-\insertfigure{test_graph.pdf}{Example plot caption}{fig:example}
+\insertfigure{garch10_vs_spy.pdf}{Example plot caption}{fig:example}
 
 The figure file \texttt{example\_figure.png} should be located in the \texttt{figures} folder.
 
@@ -168,7 +168,7 @@ You can create tables like this (and refer to them like this \tabref{tab:test}):
 \section{Introduction}
 \label{sec:introduction}
 
-Conventional volatility trading strategies leverage frameworks that focus and target a fixed annualized volatility. 
+Conventional volatility trading strategies leverage framework`s that focus and target a fixed annualized volatility. 
 Position sizes are scaled as the ratio of 10 percent forecasted volatility which is derived from models like GARCH(1,1). 
 Although this approach standardizes risk, it has certain limitations such as regime insensitivity where it assumes the risk-return as constant. 
 However in practice, during periods of bear and bull run this assumption breaks down \parencite{carver2015systematic}.During low or high volatility, 
@@ -180,9 +180,9 @@ By adapting Carver's framework of volatility targeting with respect to market re
 to relax the the fixed 10 percent target and apply a dynamic volatility trading strategy that improves the risk-adjusted returns, measured by a higher sharpe ratio.
 Our focus is to implement the strategy on the S\&P 500, using the SPY ETF as the main asset.
 
-\inserttable{data_table.tex}{Data Sources and Description}{tab:test}
+%\inserttable{data_table.tex}{Data Sources and Description}{tab:test1}
 
-\inserttable{ridge_features.tex}{Data Sources and Description}{tab:test}
+%\inserttable{ridge_features.tex}{Data Sources and Description}{tab:test2}
 
 
 
@@ -207,6 +207,46 @@ As such, it is important that these predictions be as accurate as possible.
 
 \insertfigure{ridge10_vs_spy}{Buy and Hold versus ridgeVol 10\% Target Volatility}{fig:ridge10}
 
+
+
+\section{Models}
+\label{sec:models}
+
+
+
+\subsection{HMM}
+\label{sec:hmm}
+
+How do hidden markov models work ?, why is it a good fit here ?
+
+% FEATURE SELECTION
+We chose our HMM features carefully to ensure the model could pick up on different market regimes.
+They can be grouped into four main categories.
+Firstly, we added the 2Y-10Y yield curve slope to measure current monetary policy stance and growth expectations.
+Second, we implemented price dynamics features through weekly log-returns (crucial for our uses in classifying regimes) and distances to one month and one year averages.
+Thirdly, we measured volatility and market uncertainty; realised volatility and GARCH volatilites provided backwards and forwards looking measures respectfully.
+Weekly change in VIX level also allowed the model to capture sentiment shock, which is crucial in regime transitions.
+Finally, we also included the change in trading volume, which we think compliments the change in VIX measure.
+
+% FITTING THE MODEL
+We fitted the model on data from 2003 to 2019, setting it to allow three states.
+This allows a good balance between interpretability and complexity, allowing the model to capture bull, bear and neutral regimes without overfitting.
+Before the model can be used to set volatility targets, we need to interpret the states and their interplay.
+We can do this by looking at the emissions of each state and how they relate to the observed market conditions.
+As shown in \figref{fig:hmm_state_diagram}, we can visualise the states and their transition probabilities.
+Regime 0 appears as a low-volatility and positive-return state, which we can interpret as a bull market.
+Regime 1 seems more normally distributed around zero, with higher volatility. As such, we should take less risk in this regime.
+Finally, Regime 2 exhibits negative returns; a clear indicator of a bear market.
+
+\insertfigure{hmm_transition.pdf}{HMM State Diagram, Training Data}{fig:hmm_state_diagram}
+
+% PREDICTING WITH THE MODEL
+To avoid lookahead bias, it is important that we only use information available up to the current time step.
+At each step, we use the forward-backward algorithm to infer the most probable current state given all past observations.
+From this current most probable state, we can propagate the current state distribution forward using the Markov transition matrix (incorporated with the current features).
+This results in an estimate of the probabilities of each regime being the next state.
+Together with targets multipliers of 1.5, 1 and 0.5 for respective regimes, we produce a probability-weighed multiplier for our base target volatility of 10\%.
+This approach allows for more nuance than a simple most-likely-state approach, and helps cope with uncertainty.
 
 
 \section{Conclusion}
