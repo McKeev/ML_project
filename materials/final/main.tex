@@ -173,8 +173,14 @@ The 𝜆 was tuned by testing a range of inputs and choosing the one with the lo
 \subsection{Model Performance}
 \label{sec:vol_performance}
 
+The in-sample and out-of-sample predictive power of our volatility prediction model, measured by R2 indicates stable explanatory power with limited overfitting. 
+The increase in MSE is expected in noisy weekly volatility data but confirms consistent generalization. 
+Applying a fixed volatility target of 10\% and running a backtest shows how both models improve risk-adjusted returns. 
+The concrete implementation will be explained below.
 
-brag about our model
+The significant outperformance of our model vs. the GARCH model in achieving a specific volatility target can be seen from FIGURE.
+This figure plots the volatility target (straight line) versus the achieved volatility by the two models.
+As can be seen from the relative position of our model, it is consistently closer to the given volatility target.
 
 \inserttable{vol_target_test.tex}{Model Performance}{tab:vol_target_r_rmse}
 \inserttable{fixed_vol_performance.tex}{Comparison of Fixed Volatility Strategies at a 10\% Target}{tab:fixed_vol_comparison}
@@ -218,6 +224,16 @@ In regard to data preparation the non-binary variables were scaled using the Sta
 \tabref{tab:hmm_performance} summarizes and explains the chosen hyperparameters for the LSTM model.
 Additionally, a sigmoid activation function is used in the final layer, mapping the model's output onto a 0-1 range which allows the interpretation as the probability of a positive next-week return.
 
+\subsubsection{Hyperparameters}
+\label{sec:lstmhyper}
+The LSTM model uses 32 units with tanh to account for non-linear volatility trends in 26 weeks sequence length which allows in identifying medium-term cyclical trends without overfitting.
+We aim for a conservative approach and use a single layer model with a 0.4 dropout regularization along with a learning rate of 5e-4 to avoid noisy financial data.
+We keep a batch size of 64 to keep learning stable and epoch 20 with patience 3 so that we don't overtrain.
+This model is trained on 52 weeks of data with a 80-20 validation split which is retrained quarterly (12 weeks).
+This reacts to market changes whilst conserving the temporal information for forecasting. 
+We use the Adam optimizer for an effective integration.
+
+
 \subsubsection{Features}
 \label{sec:lstmfeatures}
 We engineered LSTM features that represent temporal dependence in the return predictions and regime transitions.
@@ -238,13 +254,13 @@ Shifting to the out-of-sample performance, the values drop significantly.
 While this is expected, the accuracy and AUC of both close to 0.5 suggest weak predictive power on unseen data, essentially only slightly better than randomly guessing.
 As this is common in noisy financial time series, we chose most hyperparameters relatively conservative to limit further over-fitting. 
 
-\inserttable{lstm_inout_sample.tex}{LSTM Predictive Performance}{tab:lstm_sample}
 
 
 While the predictive metrics of the model seem very modest, backtesting the strategy delivers economically meaningful results, as is often the case in investment strategies.
 Risk-adjusted returns (Sharpe ratio) increase significantly, particularly as the annualized volatility and maximum drawdown nearly half.
 This shows that the main strategy, dynamically adjusting the volatility target based on market conditions, works.
 
+\inserttable{lstm_inout_sample.tex}{LSTM Predictive Performance}{tab:lstm_sample}
 \inserttable{lstm_performance.tex}{LSTM Performance}{tab:lstm_performance}
 \insertfigure{lstm_backtest.pdf}{LSTM Vol Targeting Strategy}{fig:lstm_backtest}
 
