@@ -229,8 +229,8 @@ This shows that the main strategy, dynamically adjusting the volatility target b
 \subsubsection{Take-Away}
 \label{sec:lstmtakeaway}
 The dispersion between the predictive performance of the LSTM and the strategy performance can be seen in \figref{fig:ridge10}.
-While the volatility smoothing and leveraging works, it can be seen that the LSTM regime classification seems unstable and erratic.
-This implies the need for another model that may be better suited to capture smoother/persistent regime transitions.
+While the volatility smoothing and leverage works, it can be seen that the LSTM regime classification seems erratic and not coherent as it switches weekly.
+To align with finance theories and capture smoother regime transitions, we implement Hidden Markov Model which is more coherent to capture persistent regime transitions.
 
 
 
