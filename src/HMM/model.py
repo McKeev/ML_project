@@ -1068,10 +1068,10 @@ def test_performance(
     return out
 
 
-def rolling_window_predict(
+def window_predict(
     model: HMMRegimePredictor,
     features: pd.DataFrame,
-    window_size: int = 260,
+    window: int | str = 260,
     refit_quarters: int = 1,
     base_vol_target: float = 10,
     test_sdate: dt.datetime = utils.TEST_WINDOW[0],
@@ -1095,9 +1095,10 @@ def rolling_window_predict(
     features : pd.DataFrame
         Full feature dataset indexed by dates. Should contain all dates from
         (test_sdate - window_size weeks) to test_edate.
-    window_size : int, optional
+    window : int or str, optional
         Size of rolling window in weeks for training data. Default is 260
-        (approximately 5 years of weekly data).
+        (approximately 5 years of weekly data). Can specify 'rolling' to use
+        all available data up to each refit date.
     refit_quarters : int, optional
         Number of quarters between model refits. Default is 1 (refit every
         quarter, i.e., every 12 weeks).
@@ -1154,7 +1155,10 @@ def rolling_window_predict(
 
     for date in refit_dates:
 
-        start_window = date - pd.Timedelta(weeks=window_size)
+        if window == 'rolling':
+            start_window = features.index[0]
+        else:
+            start_window = date - pd.Timedelta(weeks=window)
         # No need to test further than the next prediction
         end_window = date + pd.Timedelta(weeks=refit_frequency - 1)
 
@@ -1191,24 +1195,25 @@ if __name__ == '__main__':
     # -------------------------- EXAMPLE USAGE --------------------------------
 
     example_df = features_df(
-        ['SLOPE_2Y_10Y', 'LRET', 'RealVol', 'DIST_MA3m', 'VOLUME', 'GARCH_1W']
+        ['SLOPE_2Y_10Y', 'LRET', 'RealVol', 'GARCH_1W',
+         'VOLUME', 'VIX_CHG', 'DIST_MA1m', 'DIST_MA1y']
     )
 
-    # Try with rolling window
+    # Model
     model = HMMRegimePredictor(
         n_regimes=3, covariance_type='full', logger_level='WARNING'
     )
-    # """
+    """
     # Not rolling
     vol_results = model.prepare_data(example_df).fit().get_vol_targets()
     """
     # Create rolling window predictions
-    vol_results = rolling_window_predict(
+    vol_results = window_predict(
         model,
         example_df,
         refit_quarters=1,
     )
-    """
+    # """
     comp = backtest_target(
         vol_results
         .loc[utils.TEST_WINDOW[0]:utils.TEST_WINDOW[-1], 'Vol_Target']
