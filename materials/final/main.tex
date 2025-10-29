@@ -270,8 +270,16 @@ This implies the need for another model that may be better suited to capture smo
 \label{sec:hmm}
 
 
+\subsubsection{Why use a Hidden Markov Model ?}
+\label{sec:hmmintro}
+
 
 How do hidden markov models work ?, why is it a good fit here ?
+
+
+\subsubsection{Model Description}
+\label{sec:hmmfitting}
+
 
 % FEATURE SELECTION
 We chose our HMM features carefully to ensure the model could pick up on different market regimes.
@@ -302,6 +310,17 @@ From this current most probable state, we can propagate the current state distri
 This results in an estimate of the probabilities of each regime being the next state.
 Together with targets multipliers of 1.5, 1 and 0.5 for respective regimes, we produce a probability-weighed multiplier for our base target volatility of 10\%.
 This approach allows for more nuance than a simple most-likely-state approach, and helps cope with uncertainty.
+
+% ALTERNATE APPROACH
+A core assumption in the model suggested above is that regimes are persistent and that their emissions do not change too rapidly over time.
+However, \textcite{Andreou2009structbreak} observe that financial time series often experience structural breaks, leading to abrupt changes in regime dynamics.
+The consequences of such breaks could be significant and render a previously well-fitted model obsolete.
+To address this, we also implement a rolling window approach.
+To implement this, we refit the HMM model every quarter using a rolling window of the past 10 years (520 weeks) of data.
+Notably, it would be impractical to interpret the fit regimes every time and as such, this process needs to be systematized.
+We accomplish this by ranking regimes based on their Sharpe Ratios over the training window.
+Because we use a volatility targeting strategy, it is more important to consider risk-adjusted returns rather than raw returns.
+
 
 
 \section{Conclusion}
