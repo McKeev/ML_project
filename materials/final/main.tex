@@ -238,6 +238,15 @@ In regard to data preparation the non-binary variables were scaled using the Sta
 \tabref{tab:test} summarizes and explains the chosen hyperparameters for the LSTM model.
 Additionally, a sigmoid activation function is used in the final layer, mapping the model's output onto a 0-1 range which allows the interpretation as the probability of a positive next-week return.
 
+\subsubsection{Features}
+We engineered LSTM features that represent temporal dependence in the return predictions and regime transitions.
+They are split into four categories.
+Primarily, we used macroeconomic indicators like 2Y-10Y yield curve and curvature to assess monetary policy stance, growth forecasts and mid-term rate expectations. 
+The inverted slope binary detects recession risks that historically precede downturns which helps the model to identify bear regime windows. 
+Secondly, we added event-driven features such as earnings announcements binary indicator (higher market activity and volatility spikes that affect return distributions) and FOMC binary  for Federal Reserve announcements/meetings to learn regime adjustments.
+Third, we quantified volatility and market uncertainty using one-week-forward GARCH(1,1) and VIX to capture volatility clustering patterns and sentimental shifts which are important in regime transitions.
+In addition, we added a RSI 5 day indicator to identify overbought/oversold extremes (>60 <40) which compliments other signals on regime shifts.
+
 
 \subsubsection{LSTM Predictive Performance}
 \label{sec:lstmperformance}
