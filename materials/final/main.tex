@@ -267,14 +267,14 @@ In addition, we added a RSI 5 day indicator to identify overbought/oversold extr
 \label{sec:lstmperformance}
 
 
-The in-sample in \tabref{tab:lstm_sample} performance indicates that the LSTM is able to successfully learn meaningful temporal patterns and suggests a reasonable ability to distinguish between positive and negative returns based on the used features.
+The in-sample performance in \tabref{tab:lstm_sample} indicates that the LSTM is able to successfully learn meaningful temporal patterns and suggests a reasonable ability to distinguish between positive and negative returns based on the used features.
 Shifting to the out-of-sample performance, the values drop significantly.
 While this is expected, the accuracy and AUC of both close to 0.5 suggest weak predictive power on unseen data, essentially only slightly better than randomly guessing.
 As this is common in noisy financial time series, we chose most hyperparameters relatively conservative to limit further over-fitting. 
 
 
 
-While the predictive metrics of the model seem very modest, backtesting the strategy delivers economically meaningful results as mentioned in \tabref{tab:lstm_performance} , as is often the case in investment strategies.
+While the predictive metrics of the model seem very modest, backtesting the strategy delivers economically meaningful results as shown in \tabref{tab:lstm_performance} , as is often the case in investment strategies.
 Risk-adjusted returns (Sharpe ratio) increase significantly, particularly as the annualized volatility and maximum drawdown nearly half.
 This shows that the main strategy, dynamically adjusting the volatility target based on market conditions, works.
 \figref{fig:lstm_backtest} provides an illustration of the the strategy's performance.
