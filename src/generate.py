@@ -97,12 +97,8 @@ class PopulateMaterials:
         garch_table = garch_comp.performance_table()
         ridge_table = ridge_comp.performance_table()
 
-        # Combine horizontally: SPY once, then both strategies as columns
-        # Drop duplicate SPY column from ridge_table
-        vol_table = garch_table.join(
-            ridge_table.iloc[:, 2:],  # Skip 'Metric' and 'Buy and Hold SPY'
-            how='left'
-        )
+        # Combine tables
+        vol_table = merge_performance_tables(garch_table, ridge_table)
 
         to_tables(
             df=vol_table,
@@ -291,7 +287,7 @@ class PopulateMaterials:
         ax.set_xlim(-1, (n-1) * spacing + 1)
         ax.set_ylim(-2, 2)
 
-        # ADD PLOT FOR EMISSIONS BELOW --------------------------------
+        # ADD PLOT FOR EMISSIONS BELOW
         # Histogram of LRET distributions by regime
 
         # Get mean and std values from training_states
@@ -386,6 +382,53 @@ class PopulateMaterials:
         plt.tight_layout()
         to_figures(fig, 'hmm_transition')
 
+        # ----------------- Okay, can read again :) -----------------
+
+        # Results of fixed regime HMM on test data
+        vol_fixed = fixed_model.get_vol_targets()
+
+        # Get performance vs SPY
+        results_fixed = target_volatility(vol_fixed['Vol_Target'])
+
+        # Create comp object
+        fixed_comp = utils.CompareStrategies(
+            results_fixed['underlying_returns'],
+            results_fixed['net_returns'],
+            strat1_name='Buy and Hold SPY',
+            strat2_name='HMM Fixed Regime Strategy',
+        )
+
+        # Now for dynamic regime
+        vol_dynamic = hmm.window_predict(
+            model=hmm.HMMRegimePredictor(
+                n_regimes=3, logger_level='WARNING'
+            ),
+            features=features,
+            refit_quarters=1,
+        )
+
+        # Get performance vs SPY
+        results_dynamic = target_volatility(vol_dynamic['Vol_Target'])
+
+        # Create comp object
+        dynamic_comp = utils.CompareStrategies(
+            results_dynamic['underlying_returns'],
+            results_dynamic['net_returns'],
+            strat1_name='Buy and Hold SPY',
+            strat2_name='HMM Dynamic Regime Strategy',
+        )
+
+        # Create performance table
+        hmm_perf_table = merge_performance_tables(
+            fixed_comp.performance_table(),
+            dynamic_comp.performance_table()
+        )
+
+        to_tables(
+            df=hmm_perf_table,
+            filename='hmm_performance',
+        )
+
 
 # ============================= FUNCTIONS ====================================
 # ----------------------------------------------------------------------------
@@ -437,6 +480,17 @@ def to_tables(
     with open(TABLES / f'{filename}.tex', 'w') as f:
         f.write(latex)
     logger.info(f"Saved table as {filename}.tex")
+
+
+def merge_performance_tables(
+    table1: pd.DataFrame,
+    table2: pd.DataFrame
+) -> pd.DataFrame:
+    """Merge two performance tables side by side."""
+    return table1.join(
+        table2.iloc[:, 2:],  # Skip 'Metric' and 'Buy and Hold SPY'
+        how='left'
+    )
 
 
 def main() -> None:
