@@ -399,7 +399,7 @@ class PopulateMaterials:
             results_fixed['underlying_returns'],
             results_fixed['net_returns'],
             strat1_name='Buy and Hold SPY',
-            strat2_name='HMM Fixed Regime Strategy',
+            strat2_name='HMM Strategy (Fixed)',
         )
 
         # Now for dynamic regime
@@ -409,6 +409,7 @@ class PopulateMaterials:
             ),
             features=features,
             refit_quarters=1,
+            window=520,          # 10 years
         )
 
         # Get performance vs SPY
@@ -419,7 +420,7 @@ class PopulateMaterials:
             results_dynamic['underlying_returns'],
             results_dynamic['net_returns'],
             strat1_name='Buy and Hold SPY',
-            strat2_name='HMM Dynamic Regime Strategy',
+            strat2_name='HMM Strategy (Dynamic)',
         )
 
         # Create performance table

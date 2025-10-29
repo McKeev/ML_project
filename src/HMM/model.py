@@ -1212,6 +1212,7 @@ if __name__ == '__main__':
         model,
         example_df,
         refit_quarters=1,
+        window=520,
     )
     # """
     comp = backtest_target(
