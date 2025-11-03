@@ -19,6 +19,7 @@
 # Build directories
 build/
 output/
+figures/
 
 # OS files
 .DS_Store

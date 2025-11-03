@@ -182,7 +182,7 @@ class PopulateMaterials:
         ]
 
         to_tables(
-            training_states_df.loc[['LRET', 'RealVol']],
+            training_states_df,
             'hmm_fixed_train_regimes',
             include_index=True
         )
